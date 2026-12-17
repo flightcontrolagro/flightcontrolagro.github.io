@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flight Control · Administração</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FC Admin">
+<meta name="theme-color" content="#3b4a1e">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="icon" href="../icon-180.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: caderneta de operação agrícola, direta e firme, feita para o administrativo.
+   IDEA: diário de voo da empresa, cada lançamento vira linha de conta.
+   PICTURE: faixa verde musgo com o fechamento do mês em números grandes.
+   COLOUR and TYPE: musgo dominante, verde lima de apoio, vermelho terra para pendências. Barlow e Barlow Condensed.
+   LAYOUT: abas no topo (desktop) ou embaixo (celular), cartões em lista, formulários em folha deslizante. */
+:root{color-scheme:light dark;--bg:light-dark(#f2f3ea,#0f130a);--card:light-dark(#fff,#192012);--ink:light-dark(#1a2011,#e8ecdb);--mut:light-dark(#5d6650,#9ba58b);--line:light-dark(#dcdfcd,#2a3220);--moss:light-dark(#465724,#93b04f);--band:light-dark(#3b4a1e,#1b250e);--lime:#bcd85c;--red:light-dark(#b13b1b,#e5835e);--amb:light-dark(#986800,#e2b450);--ok:light-dark(#3d7a2a,#8fca6a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3,.big{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.wrap{width:100%;padding-inline:clamp(14px,2.5vw,40px)}
+[hidden]{display:none!important}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--band);color:#f2f5e6}
+.top .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-block:14px}
+.brand{display:flex;align-items:center;gap:10px;margin-inline-end:auto}
+
+.brand b{display:block;font:700 26px/1 "Barlow Condensed",sans-serif;letter-spacing:.02em}
+.brand small{display:block;font-size:13px;opacity:.75}
+.mes{display:flex;gap:8px;align-items:center}
+.mes select{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:10px;padding:9px 10px;min-height:44px;font-weight:600}
+.mes select option{color:#111}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600;white-space:nowrap}
+.btn.pri{background:var(--moss);border-color:var(--moss);color:light-dark(#fff,#10160a)}
+.btn.lime{background:var(--lime);border-color:var(--lime);color:#1a2410}
+.btn.ghost{background:transparent}
+.btn.danger{color:var(--red);border-color:var(--red);background:transparent}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px;border-radius:10px}
+.tabs{display:flex;gap:4px}
+.tabs a{display:flex;align-items:center;gap:7px;color:inherit;text-decoration:none;padding:10px 12px;border-radius:10px;font-weight:600;opacity:.78}
+.tabs a svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs a[aria-current=page]{opacity:1;background:rgba(255,255,255,.14)}
+@media(max-width:760px){
+ .tabs{position:fixed;inset:auto 0 0 0;z-index:20;background:var(--band);justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 18px rgba(0,0,0,.18)}
+ .tabs a{flex-direction:column;gap:2px;font-size:11px;padding:6px 2px;flex:1;text-align:center}
+ .tabs a[aria-current=page]{color:var(--lime);background:none}
+ .brand b{font-size:22px}
+}
+@media(min-width:761px){body{padding-bottom:0}}
+@media(min-width:1000px){
+ body{padding-left:250px}
+ .top{position:fixed;inset:0 auto 0 0;width:250px;overflow:auto;z-index:30}
+ .top .row{flex-direction:column;align-items:stretch;padding:24px 16px;gap:26px;min-height:100%}
+ .brand{margin:0}
+ .tabs{flex-direction:column;gap:2px}
+ .tabs a{padding:12px 14px;font-size:16px}
+ .mes{flex-direction:column;align-items:stretch;margin-top:auto}
+ .list{grid-template-columns:repeat(auto-fill,minmax(380px,1fr))}
+ #sh-b .list{grid-template-columns:minmax(0,1fr)}
+}
+.out{background:transparent;border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:10px;min-height:40px;padding:0 12px;font-weight:600}
+#login{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--band)}
+#login .box{width:min(420px,100%);background:var(--bg);border-radius:24px;padding:26px 22px;text-align:center}
+#login img{width:110px;height:110px;border-radius:26px;margin:-70px auto 10px;display:block;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+#login h1{font-size:36px}
+#login form{text-align:left;margin-top:18px;display:grid;gap:12px}
+#login .fld input{width:100%;min-height:50px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 14px;font-size:17px}
+#login .err{color:var(--red);font-weight:600;min-height:1.5em;margin:0}
+#note{display:none;background:var(--amb);color:#1b1400;padding:10px 14px;font-weight:600;text-align:center}
+</style>
+<section id="login" hidden>
+ <div class="box">
+  <img src="../icon-180.png" alt="Flight Control">
+  <h1>Flight Control</h1>
+  <p style="color:var(--mut);margin:4px 0 0">Administração</p>
+  <form id="fLogin">
+   <div class="fld"><label for="lu">Usuário</label><input id="lu" autocomplete="username" autocapitalize="none" autocorrect="off" required></div>
+   <div class="fld"><label for="lp">Senha</label><input id="lp" type="password" autocomplete="current-password" required></div>
+   <p class="err" id="lerr"></p>
+   <button class="btn pri" style="width:100%">Entrar</button>
+  </form>
+  <button class="btn ghost" id="lout" hidden style="width:100%;margin-top:10px">Sair e entrar com outro usuário</button>
+ </div>
+</section>
+<header class="top" id="appTop" hidden>
+ <div class="wrap row">
+  <div class="brand">
+   <img src="../icon-180.png" alt="" style="width:46px;height:46px;border-radius:12px;flex:none">
+   <div><b>FLIGHT CONTROL</b><small>Administração</small></div>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="Seções">
+   <a href="#painel" data-v="painel"><svg viewBox="0 0 24 24"><path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-4H4zM14 4v4h6V4z"/></svg><span>Painel</span></a>
+   <a href="#aplicacoes" data-v="aplicacoes"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8 8l2.2 2.2M16 8l-2.2 2.2M8 16l2.2-2.2M16 16l-2.2-2.2"/><rect x="10" y="10" width="4" height="4" rx="1"/></svg><span>Aplicações</span></a>
+   <a href="#clientes" data-v="clientes"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.5a3.5 3.5 0 010 7M18 14.8c1.8.7 3 2.4 3.5 5.2"/></svg><span>Clientes</span></a>
+   <a href="#equipe" data-v="equipe"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.5 16.5c.6-1.6 1.9-2.4 3.5-2.4s2.9.8 3.5 2.4M14.5 10h4M14.5 13.5h3"/></svg><span>Equipe</span></a>
+   <a href="#financeiro" data-v="financeiro"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></svg><span>A receber</span></a>
+   <a href="#combustivel" data-v="combustivel"><svg viewBox="0 0 24 24"><path d="M5 20V5a1.5 1.5 0 011.5-1.5h6A1.5 1.5 0 0114 5v15M3.5 20h12M5 10h9M14 8l3 2.5V17a1.5 1.5 0 003 0V9l-3-3"/></svg><span>Combustível</span></a>
+  </nav>
+  <div class="mes"><label for="mesSel" style="font-size:14px;opacity:.8">Mês</label><select id="mesSel"><option value="todos">Todo o período</option></select><button class="out" id="senha" type="button">Trocar senha</button><button class="out" id="sair" type="button">Sair</button></div>
+ </div>
+</header>
+<div id="note"></div>
+
+<style>
+main{padding-block:22px 40px}
+.vh{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.vh h1{font-size:clamp(32px,5vw,46px);margin-inline-end:auto}
+.vh p{margin:4px 0 0;color:var(--mut)}
+.hero{background:var(--moss);color:light-dark(#fff,#0f150a);border-radius:20px;padding:clamp(18px,3vw,30px);margin-bottom:18px}
+.hero h2{font-size:clamp(28px,4vw,40px);text-wrap:balance}
+.hero .sub{opacity:.8;margin:4px 0 18px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.kpi{background:rgba(255,255,255,.11);border-radius:14px;padding:12px 14px}
+.kpi span{display:block;font-size:14px;opacity:.85}
+.kpi b{display:block;font:700 clamp(24px,3.4vw,38px)/1.05 "Barlow Condensed",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi small{font-size:13px;opacity:.8}
+.mini{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.mini .kpi{background:var(--card);border:1px solid var(--line)}
+.mini .kpi span{color:var(--mut);opacity:1}
+.mini .kpi b{font-size:clamp(22px,2.6vw,30px)}
+@media(max-width:760px){.kpis,.mini{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.kpi b{font-size:23px!important;letter-spacing:-.01em}.hero{padding:16px}.kpi{padding:10px 12px}}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:18px}
+.box h3{font-size:24px;margin-bottom:12px}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:72px minmax(0,1fr) 84px;align-items:center;gap:10px;font-size:15px}
+.bar i{display:block;height:22px;border-radius:6px;background:var(--moss);min-width:3px}
+.bar i.cur{background:var(--lime)}
+.bar em{font-style:normal;text-align:right;font-weight:600;white-space:nowrap}
+.bar .lb{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.sel td{background:light-dark(#eef4d9,#24301a)}
+tfoot td{font-weight:700}
+.empty{color:var(--mut);padding:18px 4px;text-align:center}
+</style>
+<main class="wrap" id="view" aria-live="polite" hidden><p class="empty">Carregando dados…</p></main>
+
+<style>
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.tools input,.tools select{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 12px;font-size:16px;flex:1 1 180px}
+.list{display:grid;gap:10px}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;text-align:left;width:100%}
+.item:hover{border-color:var(--moss)}
+.item .t{font-weight:700;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .s{color:var(--mut);font-size:14px;grid-column:1}
+.item .v{text-align:right;font-weight:700;white-space:nowrap}
+.item .r{text-align:right;grid-row:2}
+.chip{display:inline-block;font-size:12.5px;font-weight:700;padding:2px 9px;border-radius:99px;white-space:nowrap;vertical-align:1px}
+.chip.pago{background:light-dark(#dcefd1,#1f3a16);color:var(--ok)}
+.chip.parcial{background:light-dark(#f7e8c4,#3a2d0c);color:var(--amb)}
+.chip.pendente{background:light-dark(#f6dcd2,#3b1a10);color:var(--red)}
+.chip.semvalor,.chip.tp{background:light-dark(#eceee3,#262d1c);color:var(--mut)}
+.chip.liq{background:light-dark(#dfeaf0,#17262e);color:light-dark(#1e5770,#8cc3dc)}
+.chip.sol{background:light-dark(#efe5d6,#2e2416);color:light-dark(#7a5420,#d8b07a)}
+.fab{position:fixed;right:18px;bottom:96px;z-index:15;min-height:56px;border-radius:99px;padding:0 22px;box-shadow:0 8px 22px rgba(0,0,0,.25);font-size:17px}
+@media(min-width:761px){.fab{bottom:28px}}
+.sec{display:flex;align-items:center;gap:10px;margin:22px 0 10px}
+.sec h3{font-size:24px;margin-inline-end:auto}
+.pdf{display:inline-flex;align-items:center;gap:4px;color:var(--moss);font-weight:700;font-size:14px}
+</style>
+
+<style>
+.ov{position:fixed;inset:0;z-index:40;background:rgba(10,14,6,.55);display:flex;align-items:flex-end;justify-content:center}
+.ov[hidden]{display:none}
+.sheet{background:var(--bg);width:min(760px,100%);max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:0 0 calc(18px + env(safe-area-inset-bottom))}
+@media(min-width:761px){.ov{align-items:center}.sheet{border-radius:22px;max-height:88vh}}
+.sh-h{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;align-items:center;gap:10px;padding:16px 18px 10px;border-bottom:1px solid var(--line)}
+.sh-h h2{font-size:28px;margin-inline-end:auto}
+.x{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:24px;line-height:1}
+#sh-b{padding:16px 18px}
+form.f{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 14px}
+.fld{display:grid;gap:5px}
+.fld.full{grid-column:1/-1}
+.fld label{font-weight:600;font-size:14px}
+.fld small{color:var(--mut);font-size:13px}
+.fld input,.fld select,.fld textarea{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 12px;font-size:16px}
+.fld input[type=file]{padding:9px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg label{flex:1 1 auto}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:block;text-align:center;padding:11px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-weight:600;font-size:15px;cursor:pointer}
+.seg input:checked+span{background:var(--moss);border-color:var(--moss);color:light-dark(#fff,#10160a)}
+.seg input:focus-visible+span{outline:3px solid var(--lime)}
+.pv{grid-column:1/-1;background:var(--card);border:1px dashed var(--moss);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pv span{display:block;font-size:13px;color:var(--mut)}
+.pv b{font:700 22px/1.1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.acts{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.acts .btn.pri{flex:1}
+@media(max-width:560px){form.f{grid-template-columns:minmax(0,1fr)}.pv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin-bottom:14px}
+.dl div span{display:block;font-size:13px;color:var(--mut)}
+.dl div b{font-weight:600;overflow-wrap:anywhere}
+.dl a{color:var(--moss);font-weight:600}
+.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;max-width:90vw;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.toast[hidden]{display:none}
+</style>
+<div id="ov" class="ov" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t"><div class="sh-h"><h2 id="sh-t"></h2><button class="x" data-close aria-label="Fechar">×</button></div><div id="sh-b"></div></div></div>
+<div id="toast" class="toast" hidden></div>
+<datalist id="placas"></datalist><datalist id="postos"></datalist>
+
+<script src="../config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=n=>(+n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const num=(n,d=1)=>(+n||0).toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:d});
+const r2=n=>Math.round((+n||0)*100)/100;
+const pn=s=>{s=String(s??'').trim();if(!s)return 0;if(s.includes(',')||/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'').replace(',','.');const v=parseFloat(s);return isFinite(v)?v:0};
+const showN=v=>v===''||v==null?'':String(v).replace('.',',');
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const fdate=s=>s?s.split('-').reverse().join('/'):'';
+const mkey=s=>(s||'').slice(0,7);
+const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const MESF=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const mlabel=k=>{const[y,m]=k.split('-');return MES[+m-1]+'/'+y.slice(2)};
+const mfull=k=>{const[y,m]=k.split('-');return MESF[+m-1]+' de '+y};
+const digits=s=>String(s||'').replace(/\D/g,'');
+const fmtDoc=s=>{const d=digits(s);if(d.length===11)return d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/,'$1.$2.$3-$4');if(d.length===14)return d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/,'$1.$2.$3/$4-$5');return s||''};
+const fmtTel=s=>{const d=digits(s);if(d.length===11)return d.replace(/(\d{2})(\d{5})(\d{4})/,'($1) $2-$3');if(d.length===10)return d.replace(/(\d{2})(\d{4})(\d{4})/,'($1) $2-$3');return s||''};
+const TIPOS={herbicida:{n:'Herbicida',c:'liq'},fungicida:{n:'Fungicida',c:'liq'},inseticida:{n:'Inseticida',c:'liq'},fert_liq:{n:'Fertilização líquida',c:'liq'},fert_sol:{n:'Fertilização sólida',c:'sol'},semeadura:{n:'Semeadura',c:'sol'}};
+const CAT={liq:'Líquida',sol:'Sólida'};
+const ST={pago:'Pago',parcial:'Parcial',pendente:'Pendente',semvalor:'Sem valor'};
+const COLS=['clientes','equipe','aplicacoes','pagamentos','repasses','combustivel'];
+const D={};COLS.forEach(c=>D[c]=[]);
+let db=null,assets=null,dl=null,view='painel',mes=today().slice(0,7),q='',ftipo='',C=null,loaded=0;
+
+const CFG=window.FC_CONFIG||{};
+const toast=m=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,3200)};
+const note=m=>{const n=$('#note');n.textContent=m||'';n.style.display=m?'block':'none'};
+const col=n=>db.collection(n);
+const byId=(arr,id)=>arr.find(x=>x.id===id);
+const inM=d=>mes==='todos'||mkey(d)===mes;
+const nameOf=id=>byId(D.clientes,id)?.nome||'Cliente removido';
+const memName=id=>id?(byId(D.equipe,id)?.nome||'Removido'):'';
+
+async function write(fn,okMsg){
+ if(!db){toast('Faça login para salvar');return false}
+ try{await fn();if(okMsg)toast(okMsg);return true}
+ catch(e){toast(e?.code==='invalid_argument'?'Você não tem permissão para editar estes dados':'Não foi possível salvar. Verifique a internet e tente de novo.');return false}
+ finally{await reload()}
+}
+
+/* ---------- cálculos ---------- */
+function calc(){
+ const cli={},mem={};
+ D.clientes.forEach(c=>cli[c.id]={fat:0,pago:0,ha:0,apps:[],pags:[]});
+ D.equipe.forEach(m=>mem[m.id]={ha:0,com:0,rep:0,haM:0,comM:0,apps:[],reps:[]});
+ const apps=[...D.aplicacoes].sort((a,b)=>(a.data||'').localeCompare(b.data||'')||(a.createdAt||'').localeCompare(b.createdAt||''));
+ const idx={};
+ apps.forEach(a=>{
+  a._val=r2((+a.ha||0)*(+a.precoHa||0));a._pago=0;a._cP=r2((+a.ha||0)*(+a.comPiloto||0));a._cA=a.ajudanteId?r2((+a.ha||0)*(+a.comAjudante||0)):0;idx[a.id]=a;
+  const c=cli[a.clienteId];if(c){c.fat+=a._val;c.ha+=+a.ha||0;c.apps.push(a)}
+  [[a.pilotoId,a._cP],[a.ajudanteId,a._cA]].forEach(([id,v])=>{const m=id&&mem[id];if(m){m.ha+=+a.ha||0;m.com+=v;m.apps.push(a);if(inM(a.data)){m.haM+=+a.ha||0;m.comM+=v}}});
+ });
+ const livre={};
+ D.pagamentos.forEach(p=>{const v=+p.valor||0;const c=cli[p.clienteId];if(c){c.pago+=v;c.pags.push(p)}
+  const a=p.aplicacaoId&&idx[p.aplicacaoId];let rest=v;
+  if(a){const u=Math.max(0,Math.min(v,a._val-a._pago));a._pago+=u;rest=v-u}
+  livre[p.clienteId]=(livre[p.clienteId]||0)+rest});
+ apps.forEach(a=>{const l=livre[a.clienteId]||0;if(l>0){const u=Math.max(0,Math.min(l,a._val-a._pago));a._pago+=u;livre[a.clienteId]=l-u}
+  a._ab=r2(a._val-a._pago);a._st=a._val<=0?'semvalor':a._ab<=0.005?'pago':a._pago>0?'parcial':'pendente'});
+ D.repasses.forEach(r=>{const m=mem[r.membroId];if(m){m.rep+=+r.valor||0;m.reps.push(r)}});
+ C={cli,mem,apps};
+}
+function agg(test){
+ const o={ha:0,haLiq:0,haSol:0,fat:0,rec:0,comP:0,comA:0,comb:0,diesel:0,gas:0,n:0,tipo:{}};
+ C.apps.forEach(a=>{if(!test(a.data))return;const h=+a.ha||0;o.n++;o.ha+=h;(TIPOS[a.tipo]?.c==='sol')?o.haSol+=h:o.haLiq+=h;o.fat+=a._val;o.comP+=a._cP;o.comA+=a._cA;o.tipo[a.tipo]=(o.tipo[a.tipo]||0)+h});
+ D.pagamentos.forEach(p=>{if(test(p.data))o.rec+=+p.valor||0});
+ D.combustivel.forEach(f=>{if(!test(f.data))return;o.comb+=fuelTot(f);f.combustivel==='gasolina'?o.gas+=+f.litros||0:o.diesel+=+f.litros||0});
+ o.res=o.fat-o.comP-o.comA-o.comb;return o;
+}
+const fuelTot=f=>r2((+f.litros||0)*(+f.precoLitro||0));
+function months(){
+ const s=new Set([today().slice(0,7)]);
+ COLS.forEach(c=>D[c].forEach(x=>x.data&&s.add(mkey(x.data))));
+ return [...s].sort().reverse();
+}
+
+/* ---------- render ---------- */
+function render(){
+ calc();
+ const ms=months(),sel=$('#mesSel');
+ if(!ms.includes(mes)&&mes!=='todos')mes=ms[0];
+ sel.innerHTML='<option value="todos">Todo o período</option>'+ms.map(k=>`<option value="${k}"${k===mes?' selected':''}>${esc(mfull(k))}</option>`).join('');
+ if(mes==='todos')sel.value='todos';
+ document.querySelectorAll('#tabs a').forEach(a=>{if(a.dataset.v===view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ const v=$('#view');
+ v.innerHTML=({painel:vPainel,aplicacoes:vApps,clientes:vClientes,equipe:vEquipe,financeiro:vFin,combustivel:vComb}[view]||vPainel)();
+ $('#placas').innerHTML=[...new Set(D.combustivel.map(f=>f.placa).filter(Boolean))].map(p=>`<option value="${esc(p)}">`).join('');
+ $('#postos').innerHTML=[...new Set(D.combustivel.map(f=>f.posto).filter(Boolean))].map(p=>`<option value="${esc(p)}">`).join('');
+ if(openDetail)openDetail();
+}
+const perLabel=()=>mes==='todos'?'Todo o período':mfull(mes);
+const chip=st=>`<span class="chip ${st}">${ST[st]}</span>`;
+const tchip=t=>`<span class="chip ${TIPOS[t]?.c||'tp'}">${esc(TIPOS[t]?.n||t)}</span>`;
+const pdfLink=a=>a.receitaPath?`<span class="pdf" role="link" tabindex="0" data-act="pdf" data-path="${esc(a.receitaPath)}" style="cursor:pointer;text-decoration:underline">PDF receituário</span>`:'';
+
+function vPainel(){
+ const o=agg(inM),all=agg(()=>true);
+ const aRec=Object.values(C.cli).reduce((s,c)=>s+Math.max(0,c.fat-c.pago),0);
+ const aPag=Object.values(C.mem).reduce((s,m)=>s+Math.max(0,m.com-m.rep),0);
+ const ms=months().filter(k=>k<=(mes==='todos'?months()[0]:mes)).slice(0,8).reverse();
+ const hs=ms.map(k=>agg(d=>mkey(d)===k).ha),mx=Math.max(1,...hs);
+ const tipos=Object.entries(o.tipo).sort((a,b)=>b[1]-a[1]),tmx=Math.max(1,...tipos.map(t=>t[1]));
+ const tab=months().map(k=>({k,...agg(d=>mkey(d)===k)})).filter(r=>r.n||r.rec||r.comb);
+ return `<section class="hero">
+  <h2>Fechamento de ${esc(perLabel())}</h2>
+  <p class="sub">${o.n} aplicaç${o.n===1?'ão':'ões'} lançada${o.n===1?'':'s'} · ${num(o.haLiq)} ha líquida · ${num(o.haSol)} ha sólida</p>
+  <div class="kpis">
+   <div class="kpi"><span>Hectares</span><b>${num(o.ha)} ha</b></div>
+   <div class="kpi"><span>Faturado</span><b>${brl(o.fat)}</b></div>
+   <div class="kpi"><span>Recebido</span><b>${brl(o.rec)}</b></div>
+   <div class="kpi"><span>Resultado</span><b>${brl(o.res)}</b><small>faturado menos comissões e combustível</small></div>
+  </div></section>
+ <div class="mini">
+  <div class="kpi"><span>Total a receber</span><b style="color:var(--red)">${brl(aRec)}</b></div>
+  <div class="kpi"><span>Equipe a pagar</span><b>${brl(aPag)}</b></div>
+  <div class="kpi"><span>Comissões no período</span><b>${brl(o.comP+o.comA)}</b></div>
+  <div class="kpi"><span>Combustível no período</span><b>${brl(o.comb)}</b></div>
+ </div>
+ <div class="grid2">
+  <div class="box"><h3>Hectares por mês</h3><div class="bars">${ms.map((k,i)=>`<div class="bar"><span class="lb">${mlabel(k)}</span><i class="${k===mes?'cur':''}" style="width:${hs[i]/mx*100}%"></i><em>${num(hs[i])} ha</em></div>`).join('')}</div></div>
+  <div class="box"><h3>Por tipo de aplicação</h3>${tipos.length?`<div class="bars">${tipos.map(([t,h])=>`<div class="bar" style="grid-template-columns:130px minmax(0,1fr) 84px"><span class="lb">${esc(TIPOS[t]?.n||t)}</span><i style="width:${h/tmx*100}%"></i><em>${num(h)} ha</em></div>`).join('')}</div>`:'<p class="empty">Nenhuma aplicação neste período.</p>'}</div>
+ </div>
+ <div class="box"><div class="sec" style="margin-top:0"><h3>Fechamento mês a mês</h3><button class="btn lime" data-act="export">Exportar planilha</button></div>
+  ${tab.length?`<div class="scroll"><table><thead><tr><th>Mês</th><th class="n">Hectares</th><th class="n">Faturado</th><th class="n">Recebido</th><th class="n">Comissões</th><th class="n">Combustível</th><th class="n">Resultado</th></tr></thead><tbody>${tab.map(r=>`<tr class="${r.k===mes?'sel':''}"><td>${esc(mfull(r.k))}</td><td class="n">${num(r.ha)}</td><td class="n">${brl(r.fat)}</td><td class="n">${brl(r.rec)}</td><td class="n">${brl(r.comP+r.comA)}</td><td class="n">${brl(r.comb)}</td><td class="n">${brl(r.res)}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total</td><td class="n">${num(all.ha)}</td><td class="n">${brl(all.fat)}</td><td class="n">${brl(all.rec)}</td><td class="n">${brl(all.comP+all.comA)}</td><td class="n">${brl(all.comb)}</td><td class="n">${brl(all.res)}</td></tr></tfoot></table></div>`:'<p class="empty">Os meses aparecem aqui conforme você lança aplicações, pagamentos e abastecimentos.</p>'}
+  <p style="color:var(--mut);font-size:14px;margin:10px 0 0">A planilha sai com o mês escolhido no topo (ou todo o período): resumo mensal, aplicações, clientes, contas a receber, recebimentos, equipe, repasses e combustível.</p>
+ </div>
+ <button class="btn pri fab" data-act="newApp">+ Aplicação</button>`;
+}
+
+function appItem(a,showCli=true){
+ const who=[memName(a.pilotoId),a.ajudanteId?memName(a.ajudanteId):''].filter(Boolean).join(' + ');
+ return `<button class="item" data-act="editApp" data-id="${esc(a.id)}">
+  <span class="t">${showCli?esc(nameOf(a.clienteId)):fdate(a.data)+' · '+num(a.ha)+' ha'}</span><span class="v">${brl(a._val)}</span>
+  <span class="s">${showCli?fdate(a.data)+' · '+num(a.ha)+' ha · ':''}${tchip(a.tipo)} ${who?'· '+esc(who):''}${a.local?' · '+esc(a.local):''} ${pdfLink(a)}</span><span class="r">${chip(a._st)}</span></button>`;
+}
+function vApps(){
+ const ql=q.toLowerCase();
+ const L=C.apps.filter(a=>inM(a.data)&&(!ftipo||a.tipo===ftipo)&&(!ql||[nameOf(a.clienteId),memName(a.pilotoId),memName(a.ajudanteId),a.local].join(' ').toLowerCase().includes(ql))).reverse();
+ const ha=L.reduce((s,a)=>s+(+a.ha||0),0),v=L.reduce((s,a)=>s+a._val,0);
+ return `<div class="vh"><div><h1>Aplicações</h1><p>${esc(perLabel())} · ${L.length} lançamentos · ${num(ha)} ha · ${brl(v)}</p></div><button class="btn pri" data-act="newApp">+ Nova aplicação</button></div>
+ <div class="tools"><input type="search" id="q" placeholder="Buscar cliente, piloto ou local" value="${esc(q)}"><select id="ft"><option value="">Todos os tipos</option>${Object.entries(TIPOS).map(([k,t])=>`<option value="${k}"${k===ftipo?' selected':''}>${t.n}</option>`).join('')}</select></div>
+ <div class="list">${L.map(a=>appItem(a)).join('')||'<p class="empty">Nenhuma aplicação neste período. Toque em “Nova aplicação” para lançar.</p>'}</div>
+ <button class="btn pri fab" data-act="newApp">+ Aplicação</button>`;
+}
+function vClientes(){
+ const ql=q.toLowerCase();
+ const L=[...D.clientes].sort((a,b)=>a.nome.localeCompare(b.nome)).filter(c=>!ql||[c.nome,c.cidade,c.doc].join(' ').toLowerCase().includes(ql));
+ return `<div class="vh"><div><h1>Clientes</h1><p>${D.clientes.length} cadastrados</p></div><button class="btn pri" data-act="newCli">+ Novo cliente</button></div>
+ <div class="tools"><input type="search" id="q" placeholder="Buscar por nome, cidade ou CPF/CNPJ" value="${esc(q)}"></div>
+ <div class="list">${L.map(c=>{const k=C.cli[c.id],s=k.fat-k.pago;return `<button class="item" data-act="cli" data-id="${esc(c.id)}"><span class="t">${esc(c.nome)}</span><span class="v" style="color:${s>0.005?'var(--red)':'var(--ok)'}">${s>0.005?brl(s):'Em dia'}</span><span class="s">${esc(c.cidade||'Sem cidade')} · ${num(k.ha)} ha no total · ${k.apps.length} aplicaç${k.apps.length===1?'ão':'ões'}</span><span class="r" style="font-size:13px;color:var(--mut)">${s>0.005?'a receber':''}</span></button>`}).join('')||'<p class="empty">Nenhum cliente ainda. Cadastre o primeiro.</p>'}</div>
+ <button class="btn pri fab" data-act="newCli">+ Cliente</button>`;
+}
+function memCard(m){const k=C.mem[m.id],s=k.com-k.rep;
+ return `<button class="item" data-act="mem" data-id="${esc(m.id)}"><span class="t">${esc(m.nome)}${m.ativo===false?' <span class="chip tp">inativo</span>':''}</span><span class="v">${brl(s)}</span>
+ <span class="s">${num(k.haM)} ha em ${mes==='todos'?'todo o período':mlabel(mes)} · ${num(k.ha)} ha no total · ${brl(m.comLiq)}/ha líq · ${brl(m.comSol)}/ha sól</span><span class="r" style="font-size:13px;color:var(--mut)">a receber</span></button>`}
+function vEquipe(){
+ const P=D.equipe.filter(m=>m.funcao==='piloto').sort((a,b)=>a.nome.localeCompare(b.nome)),A=D.equipe.filter(m=>m.funcao!=='piloto').sort((a,b)=>a.nome.localeCompare(b.nome));
+ const tot=Object.values(C.mem).reduce((s,m)=>s+m.com-m.rep,0);
+ return `<div class="vh"><div><h1>Equipe</h1><p>Comissão por hectare, hectares voados e saldo de cada um · total a pagar ${brl(tot)}</p></div><button class="btn" data-act="newRep">Registrar repasse</button><button class="btn pri" data-act="newMem">+ Novo membro</button></div>
+ <div class="sec"><h3>Pilotos</h3></div><div class="list">${P.map(memCard).join('')||'<p class="empty">Nenhum piloto cadastrado.</p>'}</div>
+ <div class="sec"><h3>Ajudantes</h3></div><div class="list">${A.map(memCard).join('')||'<p class="empty">Nenhum ajudante cadastrado.</p>'}</div>`;
+}
+function vFin(){
+ const devs=D.clientes.map(c=>({c,s:C.cli[c.id].fat-C.cli[c.id].pago})).filter(x=>x.s>0.005).sort((a,b)=>b.s-a.s);
+ const tot=devs.reduce((s,x)=>s+x.s,0);
+ const ab=C.apps.filter(a=>a._st==='pendente'||a._st==='parcial');
+ const pags=D.pagamentos.filter(p=>inM(p.data)).sort((a,b)=>(b.data||'').localeCompare(a.data||''));
+ const rec=pags.reduce((s,p)=>s+(+p.valor||0),0);
+ return `<div class="vh"><div><h1>Contas a receber</h1><p>Saldo de cada cliente: aplicações lançadas menos pagamentos recebidos</p></div><button class="btn pri" data-act="newPag">+ Registrar pagamento</button></div>
+ <div class="mini"><div class="kpi"><span>Total a receber</span><b style="color:var(--red)">${brl(tot)}</b></div><div class="kpi"><span>Clientes devendo</span><b>${devs.length}</b></div><div class="kpi"><span>Aplicações em aberto</span><b>${ab.length}</b></div><div class="kpi"><span>Recebido em ${mes==='todos'?'todo o período':mlabel(mes)}</span><b style="color:var(--ok)">${brl(rec)}</b></div></div>
+ <div class="grid2"><div><div class="sec"><h3>Saldo por cliente</h3></div><div class="list">${devs.map(x=>`<button class="item" data-act="cli" data-id="${esc(x.c.id)}"><span class="t">${esc(x.c.nome)}</span><span class="v" style="color:var(--red)">${brl(x.s)}</span><span class="s">${esc(fmtTel(x.c.tel)||x.c.cidade||'')}</span></button>`).join('')||'<p class="empty">Nenhum cliente com saldo em aberto.</p>'}</div></div>
+ <div><div class="sec"><h3>Recebimentos · ${esc(mes==='todos'?'todo o período':mlabel(mes))}</h3></div><div class="list">${pags.map(pagItem).join('')||'<p class="empty">Nenhum pagamento neste período.</p>'}</div></div></div>
+ <div class="sec"><h3>Aplicações em aberto</h3></div><div class="list">${ab.slice().reverse().map(a=>appItem(a)).join('')||'<p class="empty">Tudo recebido.</p>'}</div>`;
+}
+const pagItem=p=>`<button class="item" data-act="editPag" data-id="${esc(p.id)}"><span class="t">${esc(nameOf(p.clienteId))}</span><span class="v" style="color:var(--ok)">${brl(p.valor)}</span><span class="s">${fdate(p.data)}${p.forma?' · '+esc(p.forma):''}${p.aplicacaoId?' · quitação de aplicação':''}${p.obs?' · '+esc(p.obs):''}</span></button>`;
+function vComb(){
+ const L=D.combustivel.filter(f=>inM(f.data)).sort((a,b)=>(b.data||'').localeCompare(a.data||''));
+ const o=agg(inM),ger=L.filter(f=>f.destino==='gerador').reduce((s,f)=>s+fuelTot(f),0);
+ const pl={};L.filter(f=>f.destino!=='gerador').forEach(f=>{const k=(f.placa||'Sem placa').toUpperCase();pl[k]=(pl[k]||0)+fuelTot(f)});
+ return `<div class="vh"><div><h1>Combustível</h1><p>${esc(perLabel())} · ${L.length} abastecimentos</p></div><button class="btn pri" data-act="newFuel">+ Abastecimento</button></div>
+ <div class="mini"><div class="kpi"><span>Gasto total</span><b>${brl(o.comb)}</b></div><div class="kpi"><span>Diesel</span><b>${num(o.diesel)} L</b></div><div class="kpi"><span>Gasolina</span><b>${num(o.gas)} L</b></div><div class="kpi"><span>Gerador de energia</span><b>${brl(ger)}</b></div></div>
+ ${Object.keys(pl).length?`<div class="box"><h3>Por veículo</h3><div class="bars">${Object.entries(pl).sort((a,b)=>b[1]-a[1]).map(([k,v],_,arr)=>`<div class="bar" style="grid-template-columns:96px minmax(0,1fr) 110px"><span class="lb">${esc(k)}</span><i style="width:${v/arr[0][1]*100}%"></i><em>${brl(v)}</em></div>`).join('')}</div></div>`:''}
+ <div class="list">${L.map(f=>`<button class="item" data-act="editFuel" data-id="${esc(f.id)}"><span class="t">${f.destino==='gerador'?'Gerador de energia':esc((f.placa||'Veículo').toUpperCase())}</span><span class="v">${brl(fuelTot(f))}</span><span class="s">${fdate(f.data)} · ${f.combustivel==='gasolina'?'Gasolina':'Diesel'} · ${num(f.litros,2)} L a ${brl(f.precoLitro)}/L${f.posto?' · '+esc(f.posto):''}</span></button>`).join('')||'<p class="empty">Nenhum abastecimento neste período.</p>'}</div>
+ <button class="btn pri fab" data-act="newFuel">+ Abastecimento</button>`;
+}
+
+/* ---------- folha (formulários e detalhes) ---------- */
+let openDetail=null;
+function sheet(title,html){$('#sh-t').textContent=title;$('#sh-b').innerHTML=html;$('#ov').hidden=false;document.body.style.overflow='hidden'}
+function closeSheet(){$('#ov').hidden=true;openDetail=null;document.body.style.overflow=''}
+function field(f,v){
+ const id='f_'+f.k,val=v??f.d??'';let inp;
+ if(f.t==='select')inp=`<select id="${id}" name="${f.k}"${f.req?' required':''}>${f.o.map(([a,b])=>`<option value="${esc(a)}"${String(a)===String(val)?' selected':''}>${esc(b)}</option>`).join('')}</select>`;
+ else if(f.t==='seg')inp=`<div class="seg" role="radiogroup" aria-label="${esc(f.l)}">${f.o.map(([a,b])=>`<label><input type="radio" name="${f.k}" value="${esc(a)}"${String(a)===String(val)?' checked':''}><span>${esc(b)}</span></label>`).join('')}</div>`;
+ else if(f.t==='textarea')inp=`<textarea id="${id}" name="${f.k}" rows="2">${esc(val)}</textarea>`;
+ else if(f.t==='file')inp=`<input id="${id}" name="${f.k}" type="file" accept="application/pdf,.pdf">`;
+ else if(f.t==='num')inp=`<input id="${id}" name="${f.k}" type="text" inputmode="decimal" autocomplete="off" value="${esc(showN(val))}"${f.req?' required':''} placeholder="${esc(f.ph||'0')}">`;
+ else inp=`<input id="${id}" name="${f.k}" type="${f.t||'text'}" value="${esc(val)}"${f.req?' required':''}${f.ph?` placeholder="${esc(f.ph)}"`:''}${f.list?` list="${f.list}"`:''}${f.t==='tel'?' inputmode="tel"':''}>`;
+ return `<div class="fld${f.full?' full':''}" data-k="${f.k}"><label for="${id}">${esc(f.l)}${f.req?' *':''}</label>${inp}${f.help?`<small>${esc(f.help)}</small>`:''}</div>`;
+}
+function form({title,fields,data={},extra='',onSave,onDel,back,hook}){
+ openDetail=null;
+ sheet(title,`<form class="f" novalidate>${fields.map(f=>field(f,data[f.k])).join('')}${extra}<div class="acts">${back?'<button type="button" class="btn ghost" data-back>Voltar</button>':''}${onDel?'<button type="button" class="btn danger" data-del>Excluir</button>':''}<button class="btn pri">Salvar</button></div></form>`);
+ const fm=$('#sh-b form');
+ if(hook)hook(fm);
+ fm.onsubmit=async e=>{e.preventDefault();
+  const v=Object.fromEntries(new FormData(fm));
+  for(const f of fields){if(f.req&&!String(v[f.k]??'').trim()&&f.t!=='file'){toast('Preencha: '+f.l);fm.querySelector(`[name="${f.k}"]`)?.focus();return}}
+  const b=fm.querySelector('.btn.pri');b.disabled=true;b.textContent='Salvando…';
+  const ok=await onSave(v,fm);b.disabled=false;b.textContent='Salvar';
+  if(ok){back?back():closeSheet()}};
+ const db_=fm.querySelector('[data-del]');
+ if(db_)db_.onclick=async()=>{if(!db_.dataset.ok){db_.dataset.ok=1;db_.textContent='Toque de novo para excluir';setTimeout(()=>{delete db_.dataset.ok;db_.textContent='Excluir'},3500);return}
+  if(await onDel())back?back():closeSheet()};
+ const bk=fm.querySelector('[data-back]');if(bk)bk.onclick=back;
+}
+
+/* clientes */
+function cliForm(c,back){
+ form({title:c?'Editar cliente':'Novo cliente',data:c||{},back,fields:[
+  {k:'nome',l:'Nome completo ou razão social',req:1,full:1},
+  {k:'doc',l:'CPF ou CNPJ',ph:'000.000.000-00'},{k:'tel',l:'Telefone / WhatsApp',t:'tel',ph:'(51) 99999-9999'},
+  {k:'cidade',l:'Cidade',ph:'Mostardas'},{k:'uf',l:'Estado',d:'RS'},
+  {k:'local',l:'Localização (fazenda, estrada, ponto de referência ou link do mapa)',full:1},
+  {k:'email',l:'E-mail',t:'email'},{k:'precoPadrao',l:'Preço padrão cobrado (R$/ha)',t:'num',help:'Preenche sozinho nas aplicações deste cliente'},
+  {k:'obs',l:'Observações',t:'textarea',full:1}],
+  hook:fm=>{fm.elements.doc.onblur=()=>fm.elements.doc.value=fmtDoc(fm.elements.doc.value);fm.elements.tel.onblur=()=>fm.elements.tel.value=fmtTel(fm.elements.tel.value)},
+  onSave:v=>{const d=digits(v.doc);if(d&&d.length!==11&&d.length!==14){toast('CPF tem 11 dígitos e CNPJ tem 14');return false}
+   const o={nome:v.nome.trim(),doc:fmtDoc(v.doc),tel:fmtTel(v.tel),cidade:v.cidade.trim(),uf:v.uf.trim().toUpperCase(),local:v.local.trim(),email:v.email.trim(),precoPadrao:pn(v.precoPadrao),obs:v.obs.trim(),criado:c?.criado||Date.now()};
+   return write(()=>c?col('clientes').doc(c.id).set(o):col('clientes').add(o),'Cliente salvo')},
+  onDel:c?async()=>{if(C.cli[c.id].apps.length||C.cli[c.id].pags.length){toast('Este cliente tem lançamentos. Exclua-os antes.');return false}return write(()=>col('clientes').doc(c.id).delete(),'Cliente excluído')}:null});
+}
+function cliDetail(id){
+ const show=()=>{const c=byId(D.clientes,id);if(!c){closeSheet();return}
+  const k=C.cli[id],s=k.fat-k.pago,tel=digits(c.tel);
+  const map=/^https:\/\//.test(c.local||'')?c.local:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([c.local,c.cidade,c.uf].filter(Boolean).join(' '));
+  sheet(c.nome,`<div class="mini" style="margin-bottom:14px"><div class="kpi"><span>Hectares</span><b>${num(k.ha)} ha</b></div><div class="kpi"><span>Faturado</span><b>${brl(k.fat)}</b></div><div class="kpi"><span>Pago</span><b style="color:var(--ok)">${brl(k.pago)}</b></div><div class="kpi"><span>${s<-0.005?'Crédito':'Saldo devedor'}</span><b style="color:${s>0.005?'var(--red)':'var(--ok)'}">${brl(Math.abs(s))}</b></div></div>
+  <div class="dl"><div><span>CPF / CNPJ</span><b>${esc(fmtDoc(c.doc)||'—')}</b></div><div><span>Telefone</span><b>${esc(fmtTel(c.tel)||'—')}</b>${tel.length>=10?` · <a href="https://wa.me/55${tel}" target="_blank" rel="noopener">WhatsApp</a>`:''}</div><div><span>Cidade</span><b>${esc([c.cidade,c.uf].filter(Boolean).join(' / ')||'—')}</b></div><div><span>Localização</span><b>${esc(c.local||'—')}</b>${c.local||c.cidade?` · <a href="${esc(map)}" target="_blank" rel="noopener">Mapa</a>`:''}</div>${c.email?`<div><span>E-mail</span><b>${esc(c.email)}</b></div>`:''}<div><span>Preço padrão</span><b>${c.precoPadrao?brl(c.precoPadrao)+'/ha':'—'}</b></div>${c.obs?`<div style="grid-column:1/-1"><span>Observações</span><b>${esc(c.obs)}</b></div>`:''}</div>
+  <div class="tools"><button class="btn pri" data-act="newApp" data-cli="${esc(id)}">+ Aplicação</button><button class="btn" data-act="newPag" data-cli="${esc(id)}">Registrar pagamento</button><button class="btn ghost" data-act="editCli" data-id="${esc(id)}">Editar dados</button></div>
+  <div class="sec"><h3>Aplicações</h3></div><div class="list">${k.apps.slice().reverse().map(a=>`<div class="item" style="cursor:default"><span class="t">${fdate(a.data)} · ${num(a.ha)} ha · ${esc(TIPOS[a.tipo]?.n||'')}</span><span class="v">${brl(a._val)}</span><span class="s">Piloto ${esc(memName(a.pilotoId)||'—')}${a.ajudanteId?' · Ajudante '+esc(memName(a.ajudanteId)):''} · ${brl(a.precoHa)}/ha${a.local?' · '+esc(a.local):''}<br>${pdfLink(a)||'<span style="font-size:13px">Sem receituário anexado</span>'}${a._st!=='pago'&&a._st!=='semvalor'?` · em aberto ${brl(a._ab)}`:''}</span><span class="r">${chip(a._st)}<div style="display:flex;gap:6px;margin-top:6px;justify-content:flex-end">${a._st==='pendente'||a._st==='parcial'?`<button class="btn sm" data-act="quitar" data-id="${esc(a.id)}">Marcar pago</button>`:''}<button class="btn sm ghost" data-act="editApp" data-id="${esc(a.id)}" data-from="${esc(id)}">Editar</button></div></span></div>`).join('')||'<p class="empty">Nenhuma aplicação para este cliente.</p>'}</div>
+  <div class="sec"><h3>Pagamentos recebidos</h3></div><div class="list">${k.pags.slice().sort((a,b)=>(b.data||'').localeCompare(a.data||'')).map(pagItem).join('')||'<p class="empty">Nenhum pagamento registrado.</p>'}</div>`);
+  openDetail=show};
+ show();
+}
+
+/* equipe */
+function memForm(m,back){
+ form({title:m?'Editar membro':'Novo membro da equipe',back,fields:[
+  {k:'nome',l:'Nome completo',req:1,full:1},
+  {k:'funcao',l:'Função',t:'seg',o:[['piloto','Piloto'],['ajudante','Ajudante']],full:1},
+  {k:'tel',l:'Telefone',t:'tel'},{k:'pix',l:'Chave PIX',help:'Para os repasses de comissão'},
+  {k:'comLiq',l:'Ganha por ha (aplicação líquida) R$',t:'num',req:1,help:'Herbicida, fungicida, inseticida, fertilização líquida'},
+  {k:'comSol',l:'Ganha por ha (aplicação sólida) R$',t:'num',req:1,help:'Fertilização sólida e semeadura'},
+  {k:'ativo',l:'Situação',t:'seg',o:[['sim','Ativo'],['nao','Inativo']],full:1}],
+  data:{...(m||{funcao:'piloto'}),ativo:m?.ativo===false?'nao':'sim'},
+  onSave:v=>{const o={nome:v.nome.trim(),funcao:v.funcao||'piloto',tel:fmtTel(v.tel),pix:v.pix.trim(),comLiq:pn(v.comLiq),comSol:pn(v.comSol),ativo:v.ativo!=='nao',criado:m?.criado||Date.now()};
+   return write(()=>m?col('equipe').doc(m.id).set(o):col('equipe').add(o),m?'Dados salvos. Novos lançamentos usam o novo valor.':'Membro cadastrado')},
+  onDel:m?async()=>{if(C.mem[m.id].apps.length||C.mem[m.id].reps.length){toast('Tem lançamentos vinculados. Marque como inativo.');return false}return write(()=>col('equipe').doc(m.id).delete(),'Excluído')}:null});
+}
+function memDetail(id){
+ const show=()=>{const m=byId(D.equipe,id);if(!m){closeSheet();return}
+  const k=C.mem[id],s=k.com-k.rep;
+  sheet(m.nome,`<div class="mini" style="margin-bottom:14px"><div class="kpi"><span>Hectares voados</span><b>${num(k.ha)} ha</b></div><div class="kpi"><span>Comissão total</span><b>${brl(k.com)}</b></div><div class="kpi"><span>Já repassado</span><b>${brl(k.rep)}</b></div><div class="kpi"><span>A receber</span><b style="color:var(--red)">${brl(s)}</b></div></div>
+  <div class="dl"><div><span>Função</span><b>${m.funcao==='piloto'?'Piloto':'Ajudante'}</b></div><div><span>Telefone</span><b>${esc(m.tel||'—')}</b></div><div><span>Líquida</span><b>${brl(m.comLiq)}/ha</b></div><div><span>Sólida</span><b>${brl(m.comSol)}/ha</b></div><div><span>Chave PIX</span><b>${esc(m.pix||'—')}</b></div><div><span>${esc(mes==='todos'?'Período':mfull(mes))}</span><b>${num(k.haM)} ha · ${brl(k.comM)}</b></div></div>
+  <div class="tools"><button class="btn pri" data-act="newRep" data-mem="${esc(id)}">Registrar repasse</button><button class="btn ghost" data-act="editMem" data-id="${esc(id)}">Editar dados e valores</button></div>
+  <div class="sec"><h3>Voos</h3></div><div class="scroll"><table><thead><tr><th>Data</th><th>Cliente</th><th>Tipo</th><th class="n">Ha</th><th class="n">Comissão</th></tr></thead><tbody>${k.apps.slice().reverse().map(a=>`<tr><td>${fdate(a.data)}</td><td>${esc(nameOf(a.clienteId))}</td><td>${esc(TIPOS[a.tipo]?.n||'')}</td><td class="n">${num(a.ha)}</td><td class="n">${brl(a.pilotoId===id?a._cP:a._cA)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">Nenhum voo lançado.</td></tr>'}</tbody></table></div>
+  <div class="sec"><h3>Repasses</h3></div><div class="list">${k.reps.slice().sort((a,b)=>(b.data||'').localeCompare(a.data||'')).map(r=>`<button class="item" data-act="editRep" data-id="${esc(r.id)}"><span class="t">${fdate(r.data)}</span><span class="v">${brl(r.valor)}</span><span class="s">${esc(r.obs||'Repasse de comissão')}</span></button>`).join('')||'<p class="empty">Nenhum repasse registrado.</p>'}</div>`);
+  openDetail=show};
+ show();
+}
+function repForm(r,memId,back){
+ const ms=D.equipe.slice().sort((a,b)=>a.nome.localeCompare(b.nome));
+ if(!ms.length){toast('Cadastre a equipe primeiro');return}
+ form({title:r?'Editar repasse':'Repasse à equipe',back,data:r||{membroId:memId||'',data:today(),valor:memId?r2(Math.max(0,C.mem[memId].com-C.mem[memId].rep)):''},fields:[
+  {k:'membroId',l:'Para quem',t:'select',req:1,full:1,o:[['','Selecione'],...ms.map(m=>[m.id,m.nome+' ('+(m.funcao==='piloto'?'piloto':'ajudante')+')'])]},
+  {k:'data',l:'Data',t:'date',req:1},{k:'valor',l:'Valor pago R$',t:'num',req:1},{k:'obs',l:'Observação',full:1,ph:'Ex.: PIX comissão de novembro'}],
+  onSave:v=>{const o={membroId:v.membroId,data:v.data,valor:r2(pn(v.valor)),obs:v.obs.trim(),criado:r?.criado||Date.now()};if(o.valor<=0){toast('Informe o valor');return false}
+   return write(()=>r?col('repasses').doc(r.id).set(o):col('repasses').add(o),'Repasse registrado')},
+  onDel:r?()=>write(()=>col('repasses').doc(r.id).delete(),'Repasse excluído'):null});
+}
+
+/* pagamentos de clientes */
+function pagForm(p,cliId,back){
+ if(!D.clientes.length){toast('Cadastre um cliente primeiro');return}
+ const cl=D.clientes.slice().sort((a,b)=>a.nome.localeCompare(b.nome));
+ const cid=p?.clienteId||cliId||'';
+ form({title:p?'Editar pagamento':'Registrar pagamento',back,data:p||{clienteId:cid,data:today(),forma:'PIX'},fields:[
+  {k:'clienteId',l:'Cliente',t:'select',req:1,full:1,o:[['','Selecione'],...cl.map(c=>[c.id,c.nome])]},
+  {k:'data',l:'Data do recebimento',t:'date',req:1},{k:'valor',l:'Valor recebido R$',t:'num',req:1},
+  {k:'forma',l:'Forma',t:'seg',full:1,o:[['PIX','PIX'],['Transferência','Transferência'],['Boleto','Boleto'],['Dinheiro','Dinheiro'],['Cheque','Cheque']]},
+  {k:'obs',l:'Observação',full:1}],
+  extra:'<p id="sdo" class="fld full" style="margin:0;color:var(--mut)"></p>',
+  hook:fm=>{const u=()=>{const k=C.cli[fm.elements.clienteId.value];$('#sdo').textContent=k?'Saldo devedor atual: '+brl(k.fat-k.pago)+'. O pagamento abate primeiro as aplicações mais antigas.':''};fm.elements.clienteId.onchange=u;u()},
+  onSave:v=>{const o={clienteId:v.clienteId,aplicacaoId:p?.aplicacaoId||'',data:v.data,valor:r2(pn(v.valor)),forma:v.forma||'',obs:v.obs.trim(),criado:p?.criado||Date.now()};if(o.valor<=0){toast('Informe o valor');return false}
+   return write(()=>p?col('pagamentos').doc(p.id).set(o):col('pagamentos').add(o),'Pagamento registrado')},
+  onDel:p?()=>write(()=>col('pagamentos').doc(p.id).delete(),'Pagamento excluído'):null});
+}
+async function quitar(id){const a=C.apps.find(x=>x.id===id);if(!a||a._ab<=0)return;
+ await write(()=>col('pagamentos').add({clienteId:a.clienteId,aplicacaoId:a.id,data:today(),valor:r2(a._ab),forma:'',obs:'Quitação da aplicação de '+fdate(a.data),criado:Date.now()}),'Aplicação marcada como paga')}
+
+/* aplicações */
+function appForm(a,cliId,back){
+ const cl=D.clientes.slice().sort((x,y)=>x.nome.localeCompare(y.nome));
+ const pil=D.equipe.filter(m=>m.funcao==='piloto'&&(m.ativo!==false||m.id===a?.pilotoId)),aju=D.equipe.filter(m=>m.funcao!=='piloto'&&(m.ativo!==false||m.id===a?.ajudanteId));
+ if(!cl.length){toast('Cadastre um cliente primeiro');view='clientes';location.hash='clientes';return}
+ if(!pil.length){toast('Cadastre um piloto primeiro');view='equipe';location.hash='equipe';return}
+ const init=a?(a._st==='pago'?'pago':'pendente'):'pendente';
+ const c0=byId(D.clientes,a?.clienteId||cliId);
+ const data=a?{...a,status:init}:{data:today(),clienteId:cliId||'',tipo:'herbicida',pilotoId:pil.length===1?pil[0].id:'',ajudanteId:'',precoHa:c0?.precoPadrao||'',status:'pendente'};
+ form({title:a?'Editar aplicação':'Nova aplicação',data,back,fields:[
+  {k:'data',l:'Data da aplicação',t:'date',req:1},
+  {k:'clienteId',l:'Cliente',t:'select',req:1,o:[['','Selecione'],...cl.map(c=>[c.id,c.nome])]},
+  {k:'tipo',l:'Tipo de aplicação',t:'seg',full:1,o:Object.entries(TIPOS).map(([k,t])=>[k,t.n])},
+  {k:'ha',l:'Área aplicada (ha)',t:'num',req:1},{k:'precoHa',l:'Valor cobrado do cliente (R$/ha)',t:'num',req:1},
+  {k:'pilotoId',l:'Piloto',t:'select',req:1,o:[['','Selecione'],...pil.map(m=>[m.id,m.nome])]},
+  {k:'ajudanteId',l:'Ajudante',t:'select',o:[['','Sem ajudante'],...aju.map(m=>[m.id,m.nome])]},
+  {k:'local',l:'Fazenda / talhão',ph:'Opcional'},{k:'produtos',l:'Produtos e dose',ph:'Opcional'},
+  {k:'receitaNum',l:'Nº do receituário agronômico',ph:'Opcional'},
+  {k:'receita',l:a?.receitaPath?'Substituir PDF do receituário':'PDF do receituário agronômico',t:'file',help:a?.receitaPath?'Já existe um PDF anexado: '+(a.receitaNome||'receituário.pdf'):assets?'Arquivo PDF de até 20 MB':'O envio de PDF fica disponível para quem pode editar este app'},
+  {k:'status',l:'Status do pagamento',t:'seg',full:1,o:[['pendente','Pendente'],['pago','Pago']],help:a&&a._st==='parcial'?'Hoje está parcialmente pago ('+brl(a._pago)+'). Marque Pago para quitar o restante.':'Ao marcar Pago, o recebimento é lançado automaticamente.'},
+  {k:'obs',l:'Observações',t:'textarea',full:1}],
+  extra:`<div class="pv" id="pv"></div>${a?.receitaPath?`<div class="fld full"><span>${pdfLink(a)} <button type="button" class="btn sm danger" id="rmPdf">Remover PDF</button></span></div>`:''}`,
+  hook:fm=>{
+   const rate=(id,t)=>{const m=byId(D.equipe,id);return m?(TIPOS[t]?.c==='sol'?+m.comSol||0:+m.comLiq||0):0};
+   const u=()=>{const t=fm.querySelector('[name=tipo]:checked')?.value||'herbicida',ha=pn(fm.elements.ha.value),p=pn(fm.elements.precoHa.value);
+    const keepP=a&&a.pilotoId===fm.elements.pilotoId.value&&a.tipo===t,keepA=a&&a.ajudanteId===fm.elements.ajudanteId.value&&a.tipo===t;
+    const rp=keepP?+a.comPiloto||0:rate(fm.elements.pilotoId.value,t),ra=fm.elements.ajudanteId.value?(keepA?+a.comAjudante||0:rate(fm.elements.ajudanteId.value,t)):0;
+    $('#pv').innerHTML=`<div><span>Valor ao cliente</span><b>${brl(ha*p)}</b></div><div><span>Comissão piloto</span><b>${brl(ha*rp)}</b></div><div><span>Comissão ajudante</span><b>${brl(ha*ra)}</b></div>`};
+   fm.oninput=u;fm.onchange=u;
+   fm.elements.clienteId.addEventListener('change',()=>{const c=byId(D.clientes,fm.elements.clienteId.value);if(c?.precoPadrao&&!pn(fm.elements.precoHa.value)){fm.elements.precoHa.value=showN(c.precoPadrao);u()}});
+   const rm=$('#rmPdf');if(rm)rm.onclick=async()=>{if(!rm.dataset.ok){rm.dataset.ok=1;rm.textContent='Confirmar remoção';return}
+    if(await write(()=>col('aplicacoes').doc(a.id).update({receitaPath:'',receitaNome:''}),'PDF removido')){try{await assets?.delete(a.receitaPath)}catch(e){}a.receitaPath='';rm.parentNode.remove()}};
+   u()},
+  onSave:async(v,fm)=>{
+   const t=v.tipo||'herbicida',cat=TIPOS[t].c,ha=pn(v.ha),ph=pn(v.precoHa);
+   if(ha<=0){toast('Informe a área em hectares');return false}
+   const rate=id=>{const m=byId(D.equipe,id);return m?(cat==='sol'?+m.comSol||0:+m.comLiq||0):0};
+   const o={data:v.data,clienteId:v.clienteId,tipo:t,ha,precoHa:ph,pilotoId:v.pilotoId,ajudanteId:v.ajudanteId||'',local:v.local.trim(),produtos:v.produtos.trim(),receitaNum:v.receitaNum.trim(),obs:v.obs.trim(),receitaPath:a?.receitaPath||'',receitaNome:a?.receitaNome||'',criado:a?.criado||Date.now()};
+   o.comPiloto=a&&a.pilotoId===o.pilotoId&&a.tipo===t?+a.comPiloto||0:rate(o.pilotoId);
+   o.comAjudante=o.ajudanteId?(a&&a.ajudanteId===o.ajudanteId&&a.tipo===t?+a.comAjudante||0:rate(o.ajudanteId)):0;
+   const file=fm.elements.receita?.files?.[0];
+   if(file){if(!assets){toast('Sem permissão para anexar PDF');return false}
+    if(!/pdf$/i.test(file.type)&&!/\.pdf$/i.test(file.name)){toast('O receituário precisa ser PDF');return false}
+    try{const up=await assets.upload(file,{type:'application/pdf'});if(o.receitaPath){try{await assets.delete(o.receitaPath)}catch(e){}}o.receitaPath=up.id;o.receitaNome=file.name}
+    catch(e){toast(e?.code==='too_large'?'PDF maior que 20 MB':'Não foi possível enviar o PDF');return false}}
+   const ref=a?col('aplicacoes').doc(a.id):col('aplicacoes').doc();
+   const ok=await write(()=>ref.set(o),a?'Aplicação atualizada':'Aplicação lançada');if(!ok)return false;
+   if(v.status!==init){
+    if(v.status==='pago'){const val=r2(ha*ph),rest=r2(val-(a?a._pago:0));if(rest>0.005)await write(()=>col('pagamentos').add({clienteId:o.clienteId,aplicacaoId:ref.id,data:today(),valor:rest,forma:'',obs:'Quitação da aplicação de '+fdate(o.data),criado:Date.now()}))}
+    else{for(const p of D.pagamentos.filter(x=>x.aplicacaoId===ref.id))await write(()=>col('pagamentos').doc(p.id).delete())}}
+   return true},
+  onDel:a?async()=>{const ok=await write(()=>col('aplicacoes').doc(a.id).delete(),'Aplicação excluída');if(!ok)return false;
+   for(const p of D.pagamentos.filter(x=>x.aplicacaoId===a.id))await write(()=>col('pagamentos').doc(p.id).update({aplicacaoId:''}));
+   if(a.receitaPath){try{await assets?.delete(a.receitaPath)}catch(e){}}return true}:null});
+}
+
+/* combustível */
+function fuelForm(f){
+ form({title:f?'Editar abastecimento':'Novo abastecimento',data:f||{data:today(),destino:'veiculo',combustivel:'diesel'},fields:[
+  {k:'data',l:'Data do abastecimento',t:'date',req:1},{k:'posto',l:'Posto',list:'postos',ph:'Nome do posto'},
+  {k:'destino',l:'Abastecimento de',t:'seg',full:1,o:[['veiculo','Veículo'],['gerador','Gerador de energia']]},
+  {k:'placa',l:'Placa do veículo',list:'placas',ph:'ABC1D23'},
+  {k:'combustivel',l:'Combustível',t:'seg',o:[['diesel','Diesel'],['gasolina','Gasolina']]},
+  {k:'litros',l:'Litros abastecidos',t:'num',req:1},{k:'precoLitro',l:'Valor por litro R$',t:'num',req:1},
+  {k:'obs',l:'Observação',full:1}],
+  extra:'<div class="pv" id="pv" style="grid-template-columns:minmax(0,1fr)"></div>',
+  hook:fm=>{const u=e=>{const g=fm.querySelector('[name=destino]:checked')?.value==='gerador';fm.querySelector('[data-k=placa]').style.display=g?'none':'';
+    if(g&&e?.target?.name==='destino')fm.querySelector('[name=combustivel][value=gasolina]').checked=true;
+    $('#pv').innerHTML=`<div><span>Total pago</span><b>${brl(pn(fm.elements.litros.value)*pn(fm.elements.precoLitro.value))}</b></div>`};fm.oninput=u;fm.onchange=u;u()},
+  onSave:v=>{const g=v.destino==='gerador';const o={data:v.data,posto:v.posto.trim(),destino:g?'gerador':'veiculo',placa:g?'':v.placa.trim().toUpperCase(),combustivel:v.combustivel==='gasolina'?'gasolina':'diesel',litros:pn(v.litros),precoLitro:pn(v.precoLitro),obs:v.obs.trim(),criado:f?.criado||Date.now()};
+   if(o.litros<=0){toast('Informe os litros');return false}if(!g&&!o.placa){toast('Informe a placa do veículo');return false}
+   return write(()=>f?col('combustivel').doc(f.id).set(o):col('combustivel').add(o),'Abastecimento salvo')},
+  onDel:f?()=>write(()=>col('combustivel').doc(f.id).delete(),'Abastecimento excluído'):null});
+}
+
+/* ---------- exportação ---------- */
+let xlsxP=null;
+const loadX=()=>xlsxP||(xlsxP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>ok(window.XLSX);s.onerror=()=>{xlsxP=null;no()};document.head.appendChild(s)}));
+const dt=s=>{if(!s)return'';const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+async function exportar(btn){
+
+ btn&&(btn.disabled=true,btn.textContent='Gerando…');
+ try{
+  const X=await loadX(),wb=X.utils.book_new(),M='R$ #,##0.00',H='#,##0.0',L='#,##0.00';
+  const add=(name,head,rows,fm={})=>{const ws=X.utils.aoa_to_sheet([head,...rows],{cellDates:true,dateNF:'dd/mm/yyyy'});
+   for(let r=1;r<=rows.length;r++)for(const c in fm){const cell=ws[X.utils.encode_cell({r,c:+c})];if(cell&&cell.t==='n')cell.z=fm[c]}
+   ws['!cols']=head.map((h,i)=>({wch:Math.min(42,Math.max(String(h).length+2,...rows.map(r=>String(r[i]instanceof Date?'00/00/0000':r[i]??'').length+2)))}));
+   X.utils.book_append_sheet(wb,ws,name)};
+  const ms=months().filter(k=>{const o=agg(d=>mkey(d)===k);return o.n||o.rec||o.comb}).reverse();
+  const rs=ms.map(k=>{const o=agg(d=>mkey(d)===k);return[mfull(k),o.ha,o.haLiq,o.haSol,o.fat,o.rec,o.comP,o.comA,o.comb,o.diesel,o.gas,o.res]});
+  const t=agg(()=>true);rs.push(['TOTAL',t.ha,t.haLiq,t.haSol,t.fat,t.rec,t.comP,t.comA,t.comb,t.diesel,t.gas,t.res]);
+  add('Resumo mensal',['Mês','Hectares','Ha líquida','Ha sólida','Faturado','Recebido','Comissão pilotos','Comissão ajudantes','Combustível','Diesel (L)','Gasolina (L)','Resultado'],rs,{1:H,2:H,3:H,4:M,5:M,6:M,7:M,8:M,9:L,10:L,11:M});
+  const ap=C.apps.filter(a=>inM(a.data)).map(a=>{const c=byId(D.clientes,a.clienteId)||{};return[dt(a.data),c.nome||'Cliente removido',c.doc||'',c.cidade||'',a.local||'',TIPOS[a.tipo]?.n||a.tipo,CAT[TIPOS[a.tipo]?.c]||'',+a.ha||0,+a.precoHa||0,a._val,r2(a._pago),a._ab,ST[a._st],memName(a.pilotoId),a._cP,memName(a.ajudanteId),a._cA,a.receitaNum||'',a.receitaPath?'Sim':'Não',a.produtos||'',a.obs||'']});
+  add('Aplicações',['Data','Cliente','CPF/CNPJ','Cidade','Fazenda/talhão','Tipo','Categoria','Hectares','R$/ha','Valor','Recebido','Em aberto','Status','Piloto','Comissão piloto','Ajudante','Comissão ajudante','Nº receituário','PDF anexado','Produtos','Obs.'],ap,{7:H,8:M,9:M,10:M,11:M,14:M,16:M});
+  add('Clientes',['Nome','CPF/CNPJ','Telefone','Cidade','UF','Localização','E-mail','R$/ha padrão','Hectares (total)','Faturado (total)','Recebido (total)','Saldo devedor'],D.clientes.slice().sort((a,b)=>a.nome.localeCompare(b.nome)).map(c=>{const k=C.cli[c.id];return[c.nome,c.doc||'',c.tel||'',c.cidade||'',c.uf||'',c.local||'',c.email||'',+c.precoPadrao||0,k.ha,k.fat,k.pago,r2(k.fat-k.pago)]}),{7:M,8:H,9:M,10:M,11:M});
+  const hj=dt(today());
+  add('Contas a receber',['Data','Cliente','Tipo','Hectares','Valor','Recebido','Em aberto','Status','Dias em aberto'],C.apps.filter(a=>a._ab>0.005).map(a=>[dt(a.data),nameOf(a.clienteId),TIPOS[a.tipo]?.n||'',+a.ha||0,a._val,r2(a._pago),a._ab,ST[a._st],Math.round((hj-dt(a.data))/864e5)]),{3:H,4:M,5:M,6:M});
+  add('Recebimentos',['Data','Cliente','Valor','Forma','Quitação de aplicação','Obs.'],D.pagamentos.filter(p=>inM(p.data)).sort((a,b)=>(a.data||'').localeCompare(b.data||'')).map(p=>[dt(p.data),nameOf(p.clienteId),+p.valor||0,p.forma||'',p.aplicacaoId?'Sim':'Não',p.obs||'']),{2:M});
+  add('Equipe',['Nome','Função','Telefone','PIX','R$/ha líquida','R$/ha sólida','Ha no período','Comissão no período','Ha total','Comissão total','Repassado total','A receber'],D.equipe.slice().sort((a,b)=>a.nome.localeCompare(b.nome)).map(m=>{const k=C.mem[m.id];return[m.nome,m.funcao==='piloto'?'Piloto':'Ajudante',m.tel||'',m.pix||'',+m.comLiq||0,+m.comSol||0,k.haM,k.comM,k.ha,k.com,k.rep,r2(k.com-k.rep)]}),{4:M,5:M,6:H,7:M,8:H,9:M,10:M,11:M});
+  add('Repasses equipe',['Data','Nome','Função','Valor','Obs.'],D.repasses.filter(r=>inM(r.data)).sort((a,b)=>(a.data||'').localeCompare(b.data||'')).map(r=>{const m=byId(D.equipe,r.membroId)||{};return[dt(r.data),m.nome||'Removido',m.funcao==='piloto'?'Piloto':'Ajudante',+r.valor||0,r.obs||'']}),{3:M});
+  add('Combustível',['Data','Posto','Destino','Placa','Combustível','Litros','R$/litro','Total','Obs.'],D.combustivel.filter(f=>inM(f.data)).sort((a,b)=>(a.data||'').localeCompare(b.data||'')).map(f=>[dt(f.data),f.posto||'',f.destino==='gerador'?'Gerador de energia':'Veículo',f.placa||'',f.combustivel==='gasolina'?'Gasolina':'Diesel',+f.litros||0,+f.precoLitro||0,fuelTot(f),f.obs||'']),{5:L,6:'R$ #,##0.000',7:M});
+  const out=X.write(wb,{bookType:'xlsx',type:'array'});
+  const nm='Flight Control '+(mes==='todos'?'completo':MESF[+mes.slice(5)-1]+' '+mes.slice(0,4))+'.xlsx';
+  await dl.save({filename:nm,data:new Blob([out])});toast('Planilha pronta');
+ }catch(e){if(e?.code!=='declined')toast(e?.code==='host_unavailable'?'Abra no navegador ou computador para baixar':'Não foi possível gerar a planilha')}
+ finally{if(btn){btn.disabled=false;btn.textContent='Exportar planilha'}}
+}
+
+/* ---------- eventos ---------- */
+document.addEventListener('click',e=>{
+ if(e.target.matches('[data-close]')||e.target.id==='ov'){closeSheet();return}
+ const b=e.target.closest('[data-act]');if(!b)return;
+ const id=b.dataset.id,act=b.dataset.act,inSheet=!$('#ov').hidden&&b.closest('#ov');
+ const cliBack=b.dataset.cli||b.dataset.from;const back=inSheet&&cliBack?()=>cliDetail(cliBack):inSheet&&b.dataset.mem?()=>memDetail(b.dataset.mem):null;
+ ({newApp:()=>appForm(null,b.dataset.cli,back),editApp:()=>appForm(C.apps.find(a=>a.id===id),null,b.dataset.from?()=>cliDetail(b.dataset.from):null),
+  newCli:()=>cliForm(null),cli:()=>cliDetail(id),editCli:()=>cliForm(byId(D.clientes,id),()=>cliDetail(id)),
+  newMem:()=>memForm(null),mem:()=>memDetail(id),editMem:()=>memForm(byId(D.equipe,id),()=>memDetail(id)),
+  newRep:()=>repForm(null,b.dataset.mem,back),editRep:()=>{const r=byId(D.repasses,id);repForm(r,null,()=>memDetail(r.membroId))},
+  newPag:()=>pagForm(null,b.dataset.cli,back),editPag:()=>pagForm(byId(D.pagamentos,id),null,inSheet?()=>cliDetail(byId(D.pagamentos,id)?.clienteId):null),
+  quitar:()=>quitar(id),pdf:()=>openPdf(b.dataset.path),newFuel:()=>fuelForm(null),editFuel:()=>fuelForm(byId(D.combustivel,id)),export:()=>exportar(b)}[act]||(()=>{}))();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)closeSheet()});
+document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;const pos=e.target.selectionStart;rerenderKeep('q',pos)}});
+document.addEventListener('change',e=>{if(e.target.id==='ft'){ftipo=e.target.value;render()}if(e.target.id==='mesSel'){mes=e.target.value;render()}});
+function rerenderKeep(id,pos){render();const el=document.getElementById(id);if(el){el.focus();try{el.setSelectionRange(pos,pos)}catch(_){}}}
+const route=()=>{const h=location.hash.slice(1);const ok=['painel','aplicacoes','clientes','equipe','financeiro','combustivel'];const nv=ok.includes(h)?h:'painel';if(nv!==view){q='';ftipo=''}view=nv;if(C)render();window.scrollTo(0,0)};
+window.addEventListener('hashchange',route);
+
+/* ---------- dados (Supabase) ---------- */
+const snake=k=>k.replace(/[A-Z]/g,c=>'_'+c.toLowerCase());
+const camel=k=>k.replace(/_([a-z])/g,(_,c)=>c.toUpperCase());
+const toRow=o=>{const r={};for(const [k,v] of Object.entries(o)){if(k==='criado'||k==='createdAt'||k[0]==='_')continue;r[snake(k)]=(k.endsWith('Id')&&v==='')?null:v}return r};
+const fromRow=r=>{const o={};for(const [k,v] of Object.entries(r))o[camel(k)]=v;return o};
+const chk=({error})=>{if(error)throw{code:error.code==='42501'?'invalid_argument':'unavailable',message:error.message}};
+const TAB={clientes:'clientes',equipe:'equipe',aplicacoes:'aplicacoes',pagamentos:'pagamentos',repasses:'repasses',combustivel:'combustivel'};
+let sb=null;
+const mkDb=()=>({collection:n=>({
+ doc:id=>{const rid=id||crypto.randomUUID();return{id:rid,
+  set:async o=>chk(await sb.from(TAB[n]).upsert({...toRow(o),id:rid})),
+  update:async o=>chk(await sb.from(TAB[n]).update(toRow(o)).eq('id',rid)),
+  delete:async()=>chk(await sb.from(TAB[n]).delete().eq('id',rid))}},
+ add:async o=>{const rid=crypto.randomUUID();chk(await sb.from(TAB[n]).insert({...toRow(o),id:rid}));return{id:rid}}})});
+async function reload(){
+ if(!sb)return;
+ const rs=await Promise.all(COLS.map(c=>sb.from(TAB[c]).select('*').order('created_at')));
+ const bad=rs.find(r=>r.error);if(bad){note('Não foi possível carregar os dados. Verifique a internet.');return}
+ note('');COLS.forEach((c,i)=>D[c]=rs[i].data.map(fromRow));render();
+}
+async function openPdf(path){
+ const w=window.open('','_blank');
+ const {data,error}=await sb.storage.from('receituarios').createSignedUrl(path,600);
+ if(error||!data){if(w)w.close();toast('Não foi possível abrir o PDF');return}
+ if(w)w.location=data.signedUrl;else location.href=data.signedUrl;
+}
+const showLogin=(msg)=>{$('#login').hidden=false;$('#appTop').hidden=true;$('#view').hidden=true;$('#lerr').textContent=msg||'';$('#lout').hidden=!msg;$('#fLogin').hidden=!!msg};
+$('#fLogin').onsubmit=async e=>{e.preventDefault();let u=$('#lu').value.trim().toLowerCase();if(!u.includes('@'))u+='@'+(CFG.dominio||'flightcontrol.app');
+ const b=e.target.querySelector('button');b.disabled=true;const {error}=await sb.auth.signInWithPassword({email:u,password:$('#lp').value});b.disabled=false;
+ if(error){$('#lerr').textContent='Usuário ou senha incorretos.';return}boot()};
+const sair=async()=>{await sb.auth.signOut();location.reload()};
+$('#lout').onclick=sair;$('#sair').onclick=sair;
+$('#senha').onclick=()=>form({title:'Trocar minha senha',fields:[{k:'s1',l:'Nova senha',t:'password',req:1,full:1,help:'Pelo menos 8 caracteres'},{k:'s2',l:'Repita a nova senha',t:'password',req:1,full:1}],
+ onSave:async v=>{if(v.s1.length<8){toast('A senha precisa ter pelo menos 8 caracteres');return false}if(v.s1!==v.s2){toast('As duas senhas não são iguais');return false}
+  const {error}=await sb.auth.updateUser({password:v.s1});if(error){toast('Não foi possível trocar a senha');return false}toast('Senha trocada');return true}});
+async function boot(){
+ if(!window.supabase||!CFG.url||String(CFG.url).startsWith('COLE')){document.body.innerHTML='<p style="padding:30px;font:18px system-ui">O app ainda não foi configurado. Preencha o arquivo config.js com os dados do Supabase.</p>';return}
+ sb=sb||supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true}});
+ const {data:{session}}=await sb.auth.getSession();
+ if(!session){showLogin();return}
+ const {data:isA,error}=await sb.rpc('is_admin');
+ if(error){showLogin('Sem conexão com o servidor. Tente de novo.');return}
+ if(!isA){showLogin('Este usuário não tem acesso ao administrativo.');return}
+ $('#login').hidden=true;$('#appTop').hidden=false;$('#view').hidden=false;
+ db=mkDb();
+ assets={upload:async file=>{const path=today().slice(0,7)+'/'+crypto.randomUUID()+'.pdf';chk(await sb.storage.from('receituarios').upload(path,file,{contentType:'application/pdf'}));return{id:path}},
+  delete:async path=>{await sb.storage.from('receituarios').remove([path])}};
+ dl={save:async({filename,data})=>{const u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return{status:'saved'}}};
+ await reload();
+ setTimeout(()=>loadX().catch(()=>{}),2000);
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&db&&$('#ov').hidden)reload()});
+calc();route();boot();
+}
+</script>
+</body>
+</html>

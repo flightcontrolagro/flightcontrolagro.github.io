@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Flight Control · Piloto</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Flight Control">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#3d4b26">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="icon" href="../icon-180.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2f3ea;--card:#fff;--ink:#1a2011;--mut:#5d6650;--line:#dcdfcd;--moss:#4a5a36;--band:#3d4b26;--lime:#bcd85c;--red:#b13b1b;--ok:#3d7a2a}
+@media(prefers-color-scheme:dark){:root{--bg:#0f130a;--card:#192012;--ink:#e8ecdb;--mut:#9ba58b;--line:#2a3220;--moss:#93b04f;--band:#1b250e;--red:#e5835e;--ok:#8fca6a}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif}
+body{padding-bottom:calc(78px + env(safe-area-inset-bottom));overflow-x:clip}
+h1,h2,h3,.big{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.top{background:var(--band);color:#f2f5e6;padding:calc(12px + env(safe-area-inset-top)) 16px 14px;display:flex;align-items:center;gap:12px}
+.top img{width:46px;height:46px;border-radius:12px;flex:none}
+.top b{display:block;font:700 26px/1 "Barlow Condensed",sans-serif;letter-spacing:.03em}
+.top small{opacity:.8;font-size:14px}
+.top .who{margin-inline-start:auto;text-align:right;font-weight:600;font-size:15px}
+main{padding:16px;max-width:720px;margin:0 auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:0 18px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:16px}
+.btn.pri{background:var(--moss);border-color:var(--moss);color:#fff}
+.btn.lime{background:var(--lime);border-color:var(--lime);color:#1a2410}
+.btn.danger{color:var(--red);border-color:var(--red);background:transparent}
+.btn.full{width:100%}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.hero{background:var(--moss);color:#fff;border-radius:20px;padding:18px;margin-bottom:14px}
+.hero .lbl{opacity:.85;font-size:15px}
+.hero .big{font-size:52px}
+.prog{height:14px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden;margin:12px 0 6px}
+.prog i{display:block;height:100%;background:var(--lime);border-radius:99px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.kpi span{display:block;color:var(--mut);font-size:14px}
+.kpi b{font:700 28px/1.1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.sec{display:flex;align-items:center;gap:10px;margin:18px 0 10px}
+.sec h3{font-size:24px;margin-inline-end:auto}
+select.mini{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 10px;font-weight:600}
+.list{display:grid;gap:10px}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px 15px;text-align:left;width:100%}
+.item .t{font-weight:700;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .v{text-align:right;font-weight:700;white-space:nowrap}
+.item .s{color:var(--mut);font-size:14px}
+.item .r{text-align:right;color:var(--mut);font-size:14px;white-space:nowrap}
+.chip{display:inline-block;font-size:12.5px;font-weight:700;padding:1px 8px;border-radius:99px;background:#e5ebd2;color:#3d4b26}
+.chip.aj{background:#efe5d6;color:#7a5420}
+.bars{display:grid;gap:7px}
+.bar{display:grid;grid-template-columns:52px minmax(0,1fr) 70px;align-items:center;gap:8px;font-size:15px}
+.bar i{display:block;height:20px;border-radius:6px;background:var(--moss);min-width:3px}
+.bar em{font-style:normal;text-align:right;font-weight:600}
+.bar span{color:var(--mut)}
+.empty{color:var(--mut);text-align:center;padding:20px 6px}
+nav.tabs{position:fixed;inset:auto 0 0 0;z-index:20;background:var(--band);display:flex;justify-content:space-around;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav.tabs button{flex:1;background:none;border:0;color:#e9eedb;opacity:.75;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:600;padding:6px 0}
+nav.tabs button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav.tabs button[aria-current=page]{opacity:1;color:var(--lime)}
+nav.tabs .add{flex:none;width:62px;height:62px;margin-top:-26px;border-radius:50%;background:var(--lime);color:#1a2410;opacity:1;justify-content:center;box-shadow:0 6px 16px rgba(0,0,0,.3)}
+nav.tabs .add svg{width:30px;height:30px;stroke-width:2.6}
+.ov{position:fixed;inset:0;z-index:40;background:rgba(10,14,6,.55);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:min(640px,100%);max-height:94vh;overflow:auto;border-radius:22px 22px 0 0;padding:0 16px calc(20px + env(safe-area-inset-bottom))}
+.sh-h{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;padding:16px 0 10px;gap:10px;z-index:2}
+.sh-h h2{font-size:28px;margin-inline-end:auto}
+.x{width:46px;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:24px}
+form{display:grid;gap:14px}
+.fld{display:grid;gap:5px}
+.fld label,.lbl2{font-weight:600;font-size:15px}
+.fld small{color:var(--mut);font-size:13px}
+.fld input,.fld select,.fld textarea{width:100%;min-height:52px;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:10px 14px;font-size:18px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg label{flex:1 1 auto}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:block;text-align:center;padding:12px 10px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-weight:700;cursor:pointer}
+.seg input:checked+span{background:var(--moss);border-color:var(--moss);color:#fff}
+.seg input:focus-visible+span{outline:3px solid var(--lime)}
+.pv{background:var(--card);border:1px dashed var(--moss);border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
+.pv b{font:700 26px/1 "Barlow Condensed",sans-serif}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;max-width:90vw;text-align:center}
+#login{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--band)}
+#login .box{width:min(400px,100%);background:var(--bg);border-radius:24px;padding:26px 22px;text-align:center}
+#login img{width:110px;height:110px;border-radius:26px;margin:-70px auto 10px;display:block;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+#login h1{font-size:36px}
+#login form{text-align:left;margin-top:18px}
+#login .err{color:var(--red);font-weight:600;min-height:1.5em;margin:0}
+</style>
+</head>
+<body>
+
+<section id="login" hidden>
+ <div class="box">
+  <img src="../icon-180.png" alt="Flight Control">
+  <h1>Flight Control</h1>
+  <p style="color:var(--mut);margin:4px 0 0">Controle de voos do piloto</p>
+  <form id="fLogin">
+   <div class="fld"><label for="lu">Usuário</label><input id="lu" autocomplete="username" autocapitalize="none" autocorrect="off" required placeholder="ex.: caua"></div>
+   <div class="fld"><label for="lp">Senha</label><input id="lp" type="password" autocomplete="current-password" required></div>
+   <p class="err" id="lerr"></p>
+   <button class="btn pri full">Entrar</button>
+   <small style="color:var(--mut);text-align:center">Você entra uma vez e o app lembra de você neste aparelho.</small>
+  </form>
+ </div>
+</section>
+
+<div id="app" hidden>
+ <header class="top">
+  <img src="../icon-180.png" alt="">
+  <div><b>FLIGHT CONTROL</b><small>Piloto</small></div>
+  <div class="who" id="who"></div>
+ </header>
+ <main id="view"><p class="empty">Carregando…</p></main>
+ <nav class="tabs" aria-label="Seções">
+  <button data-v="inicio" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>Início</button>
+  <button data-v="voos"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8 8l2.2 2.2M16 8l-2.2 2.2M8 16l2.2-2.2M16 16l-2.2-2.2"/><rect x="10" y="10" width="4" height="4" rx="1"/></svg>Voos</button>
+  <button class="add" data-act="novo" aria-label="Lançar voo"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button data-v="resumo"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Resumo</button>
+  <button data-v="ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>Ajustes</button>
+ </nav>
+</div>
+<div id="ov" class="ov" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sht"><div class="sh-h"><h2 id="sht"></h2><button class="x" data-close aria-label="Fechar">×</button></div><div id="shb"></div></div></div>
+<div id="toast" class="toast" hidden></div>
+<datalist id="parceiros"></datalist>
+
+<script src="../config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=n=>(+n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const num=(n,d=1)=>(+n||0).toLocaleString('pt-BR',{maximumFractionDigits:d});
+const pn=s=>{s=String(s??'').trim();if(!s)return 0;if(s.includes(',')||/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'').replace(',','.');const v=parseFloat(s);return isFinite(v)?v:0};
+const showN=v=>v===''||v==null?'':String(v).replace('.',',');
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const fdate=s=>s?s.split('-').reverse().join('/'):'';
+const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const TIPOS={herbicida:{n:'Herbicida',c:'liq'},fungicida:{n:'Fungicida',c:'liq'},inseticida:{n:'Inseticida',c:'liq'},fert_liq:{n:'Fertilização líquida',c:'liq'},fert_sol:{n:'Fertilização sólida',c:'sol'},semeadura:{n:'Semeadura',c:'sol'}};
+// safra de agosto a julho: 2026-08 a 2027-07 = "26/27"
+const safraDe=d=>{const y=+d.slice(0,4),m=+d.slice(5,7);const a=m>=8?y:y-1;return String(a).slice(2)+'/'+String(a+1).slice(2)};
+const safraMeses=s=>{const a=2000+ +s.slice(0,2);return Array.from({length:12},(_,i)=>{const m=(7+i)%12+1,y=m>=8?a:a+1;return y+'-'+pad(m)})};
+
+const toast=m=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,3200)};
+const C=window.FC_CONFIG||{};
+if(!window.supabase||!C.url||C.url.startsWith('COLE')){document.body.innerHTML='<p style="padding:30px;font:18px system-ui">O app ainda não foi configurado. Preencha o arquivo config.js com os dados do Supabase.</p>';throw new Error('config')}
+const sb=supabase.createClient(C.url,C.key,{auth:{persistSession:true,autoRefreshToken:true}});
+
+let me=null,perfil=null,voos=[],clientes=[],view='inicio',safra=safraDe(today()),mesF='';
+
+/* ---------- login ---------- */
+$('#fLogin').onsubmit=async e=>{e.preventDefault();
+ let u=$('#lu').value.trim().toLowerCase();if(!u.includes('@'))u+='@'+(C.dominio||'flightcontrol.app');
+ const b=e.target.querySelector('button');b.disabled=true;$('#lerr').textContent='';
+ const {error}=await sb.auth.signInWithPassword({email:u,password:$('#lp').value});
+ b.disabled=false;if(error){$('#lerr').textContent='Usuário ou senha incorretos.';return}
+ start()};
+async function start(){
+ const {data:{session}}=await sb.auth.getSession();
+ if(!session){$('#login').hidden=false;$('#app').hidden=true;return}
+ me=session.user;$('#login').hidden=true;$('#app').hidden=false;
+ await load();
+}
+async function load(){
+ const [p,v,c]=await Promise.all([
+  sb.from('perfis').select('*').eq('user_id',me.id).maybeSingle(),
+  sb.from('voos').select('*').eq('user_id',me.id).order('data',{ascending:false}).order('created_at',{ascending:false}),
+  sb.rpc('lista_clientes')]);
+ if(v.error){toast('Sem conexão. Tente de novo.');return}
+ perfil=p.data||{nome:me.email.split('@')[0],com_piloto_liq:10,com_piloto_sol:10,com_ajudante_liq:0,com_ajudante_sol:0,meta_ha:4500};
+ if(!p.data){await sb.from('perfis').insert({user_id:me.id,nome:perfil.nome})}
+ voos=v.data||[];clientes=c.data||[];
+ $('#who').textContent=perfil.nome||'';
+ $('#parceiros').innerHTML=[...new Set(voos.map(x=>x.parceiro).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('');
+ render();
+}
+sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){me=null;$('#app').hidden=true;$('#login').hidden=false}});
+
+/* ---------- cálculos ---------- */
+const val=v=>(+v.ha||0)*(+v.valor_ha||0);
+const rateFor=(funcao,tipo)=>{const c=TIPOS[tipo]?.c==='sol'?'sol':'liq';return +perfil[(funcao==='ajudante'?'com_ajudante_':'com_piloto_')+c]||0};
+const safras=()=>[...new Set([safraDe(today()),...voos.map(v=>safraDe(v.data))])].sort().reverse();
+function tot(list){const o={ha:0,haP:0,haA:0,liq:0,sol:0,com:0,n:list.length};list.forEach(v=>{const h=+v.ha||0;o.ha+=h;v.funcao==='ajudante'?o.haA+=h:o.haP+=h;TIPOS[v.tipo]?.c==='sol'?o.sol+=h:o.liq+=h;o.com+=val(v)});return o}
+
+/* ---------- telas ---------- */
+function render(){
+ document.querySelectorAll('nav.tabs [data-v]').forEach(b=>b.dataset.v===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+ $('#view').innerHTML={inicio:vInicio,voos:vVoos,resumo:vResumo,ajustes:vAjustes}[view]();
+ window.scrollTo(0,0);
+}
+const safraSel=()=>`<select class="mini" id="safraSel" aria-label="Safra">${safras().map(s=>`<option${s===safra?' selected':''}>${s}</option>`).join('')}</select>`;
+const vooItem=v=>`<button class="item" data-act="edit" data-id="${esc(v.id)}"><span class="t">${esc(v.cliente_nome||'Sem cliente')}</span><span class="v">${num(v.ha)} ha</span>
+ <span class="s">${fdate(v.data)} · ${esc(TIPOS[v.tipo]?.n||v.tipo)} ${v.funcao==='ajudante'?'<span class="chip aj">Ajudante</span>':'<span class="chip">Piloto</span>'}${v.parceiro?' · com '+esc(v.parceiro):''}</span><span class="r">${brl(val(v))}</span></button>`;
+function vInicio(){
+ const L=voos.filter(v=>safraDe(v.data)===safra),o=tot(L),meta=+perfil.meta_ha||0,pc=meta?Math.min(100,o.ha/meta*100):0;
+ const mk=today().slice(0,7),om=tot(voos.filter(v=>v.data.slice(0,7)===mk));
+ return `<div class="sec" style="margin-top:0"><h3>Olá, ${esc(perfil.nome||'')}</h3>${safraSel()}</div>
+ <section class="hero"><div class="lbl">Hectares na safra ${esc(safra)}</div><div class="big">${num(o.ha)} ha</div>
+  <div class="prog" role="progressbar" aria-valuenow="${Math.round(pc)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pc}%"></i></div>
+  <div class="lbl">${meta?`${num(pc,0)}% da meta de ${num(meta,0)} ha · faltam ${num(Math.max(0,meta-o.ha))} ha`:'Defina sua meta em Ajustes'}</div></section>
+ <div class="row2"><div class="kpi"><span>Comissão na safra</span><b>${brl(o.com)}</b></div><div class="kpi"><span>Este mês</span><b>${num(om.ha)} ha</b></div>
+  <div class="kpi"><span>Como piloto</span><b>${num(o.haP)} ha</b></div><div class="kpi"><span>Como ajudante</span><b>${num(o.haA)} ha</b></div></div>
+ <div class="sec"><h3>Últimos voos</h3><button class="btn" data-go="voos" style="min-height:40px">Ver todos</button></div>
+ <div class="list">${voos.slice(0,5).map(vooItem).join('')||'<p class="empty">Nenhum voo lançado ainda. Toque no + para lançar o primeiro.</p>'}</div>`;
+}
+function vVoos(){
+ const ms=[...new Set(voos.map(v=>v.data.slice(0,7)))].sort().reverse();
+ const L=voos.filter(v=>!mesF||v.data.slice(0,7)===mesF),o=tot(L);
+ return `<div class="sec" style="margin-top:0"><h3>Meus voos</h3><select class="mini" id="mesSel" aria-label="Mês"><option value="">Todos</option>${ms.map(k=>`<option value="${k}"${k===mesF?' selected':''}>${MES[+k.slice(5)-1]}/${k.slice(2,4)}</option>`).join('')}</select></div>
+ <p style="color:var(--mut);margin:-4px 0 12px">${L.length} voos · ${num(o.ha)} ha · ${brl(o.com)}</p>
+ <div class="list">${L.map(vooItem).join('')||'<p class="empty">Nenhum voo neste período.</p>'}</div>`;
+}
+function vResumo(){
+ const L=voos.filter(v=>safraDe(v.data)===safra),ms=safraMeses(safra);
+ const hs=ms.map(k=>tot(L.filter(v=>v.data.slice(0,7)===k))),mx=Math.max(1,...hs.map(h=>h.ha)),o=tot(L);
+ const tp={};L.forEach(v=>tp[v.tipo]=(tp[v.tipo]||0)+(+v.ha||0));
+ return `<div class="sec" style="margin-top:0"><h3>Resumo da safra</h3>${safraSel()}</div>
+ <div class="row2" style="margin-bottom:14px"><div class="kpi"><span>Líquida</span><b>${num(o.liq)} ha</b></div><div class="kpi"><span>Sólida</span><b>${num(o.sol)} ha</b></div></div>
+ <div class="card"><h3 style="font-size:22px;margin-bottom:10px">Hectares por mês</h3><div class="bars">${ms.map((k,i)=>`<div class="bar"><span>${MES[+k.slice(5)-1]}</span><i style="width:${hs[i].ha/mx*100}%"></i><em>${num(hs[i].ha)}</em></div>`).join('')}</div></div>
+ <div class="card"><h3 style="font-size:22px;margin-bottom:10px">Por tipo</h3>${Object.keys(tp).length?`<div class="bars">${Object.entries(tp).sort((a,b)=>b[1]-a[1]).map(([t,h])=>`<div class="bar" style="grid-template-columns:120px minmax(0,1fr) 70px"><span>${esc(TIPOS[t]?.n||t)}</span><i style="width:${h/Math.max(...Object.values(tp))*100}%"></i><em>${num(h)}</em></div>`).join('')}</div>`:'<p class="empty">Sem voos nesta safra.</p>'}</div>
+ <button class="btn lime full" data-act="export">Baixar planilha da safra</button>`;
+}
+function vAjustes(){
+ const f=(k,l)=>`<div class="fld"><label for="a_${k}">${l}</label><input id="a_${k}" name="${k}" inputmode="decimal" value="${esc(showN(perfil[k]))}"></div>`;
+ return `<h3 style="font-size:28px;margin-bottom:12px">Ajustes</h3>
+ <form id="fAj" class="card">
+  <div class="fld"><label for="a_nome">Seu nome</label><input id="a_nome" name="nome" value="${esc(perfil.nome)}"></div>
+  ${f('meta_ha','Meta de hectares da safra')}
+  <p class="lbl2" style="margin:6px 0 0">Comissão quando você é piloto (R$/ha)</p>
+  <div class="g2">${f('com_piloto_liq','Líquida')}${f('com_piloto_sol','Sólida')}</div>
+  <p class="lbl2" style="margin:6px 0 0">Comissão quando você é ajudante (R$/ha)</p>
+  <div class="g2">${f('com_ajudante_liq','Líquida')}${f('com_ajudante_sol','Sólida')}</div>
+  <small style="color:var(--mut)">Mudar a comissão vale para os próximos voos. Os já lançados mantêm o valor da época.</small>
+  <button class="btn pri full">Salvar ajustes</button>
+ </form>
+ <form id="fSenha" class="card">
+  <p class="lbl2" style="margin:0">Trocar minha senha</p>
+  <div class="fld"><label for="s1">Nova senha</label><input id="s1" name="s1" type="password" autocomplete="new-password" minlength="8"></div>
+  <div class="fld"><label for="s2">Repita a nova senha</label><input id="s2" name="s2" type="password" autocomplete="new-password"></div>
+  <button class="btn full">Trocar senha</button>
+ </form>
+ <button class="btn danger full" data-act="sair">Sair deste aparelho</button>
+ <p style="color:var(--mut);font-size:14px;text-align:center">Usuário ${esc(me.email.split('@')[0])}</p>`;
+}
+
+/* ---------- formulário de voo ---------- */
+function sheet(t,h){$('#sht').textContent=t;$('#shb').innerHTML=h;$('#ov').hidden=false;document.body.style.overflow='hidden'}
+function close(){$('#ov').hidden=true;document.body.style.overflow=''}
+function vooForm(v){
+ const d=v||{data:today(),tipo:'herbicida',funcao:'piloto',cliente_id:'',cliente_nome:'',ha:'',parceiro:'',obs:''};
+ const cid=d.cliente_id||(d.cliente_nome&&!v?'':d.cliente_nome?'__outro':'');
+ const seg=(n,o,val)=>`<div class="seg" role="radiogroup">${o.map(([a,b])=>`<label><input type="radio" name="${n}" value="${a}"${a===val?' checked':''}><span>${b}</span></label>`).join('')}</div>`;
+ sheet(v?'Editar voo':'Novo voo',`<form id="fV">
+  <div class="fld"><label for="v_data">Data</label><input id="v_data" name="data" type="date" value="${esc(d.data)}" required></div>
+  <div class="fld"><label for="v_cli">Cliente / fazenda</label>
+   ${clientes.length?`<select id="v_cli" name="cliente_id"><option value="">Selecione</option>${clientes.map(c=>`<option value="${esc(c.id)}"${c.id===d.cliente_id?' selected':''}>${esc(c.nome)}</option>`).join('')}<option value="__outro"${cid==='__outro'?' selected':''}>Outro (digitar o nome)</option></select>`:''}
+   <input id="v_nome" name="cliente_nome" placeholder="Nome do cliente ou fazenda" value="${esc(d.cliente_id?'':d.cliente_nome)}"${clientes.length&&cid!=='__outro'?' hidden':''}></div>
+  <div class="fld"><span class="lbl2">Tipo de aplicação</span>${seg('tipo',Object.entries(TIPOS).map(([k,t])=>[k,t.n]),d.tipo)}</div>
+  <div class="fld"><label for="v_ha">Hectares</label><input id="v_ha" name="ha" inputmode="decimal" placeholder="0" value="${esc(showN(d.ha))}" required></div>
+  <div class="fld"><span class="lbl2">Você foi</span>${seg('funcao',[['piloto','Piloto'],['ajudante','Ajudante']],d.funcao)}</div>
+  <div class="fld"><label for="v_par">Com quem voou</label><input id="v_par" name="parceiro" list="parceiros" placeholder="Opcional" value="${esc(d.parceiro)}"></div>
+  <div class="fld"><label for="v_obs">Observação</label><input id="v_obs" name="obs" placeholder="Opcional" value="${esc(d.obs)}"></div>
+  <div class="pv"><span>Sua comissão neste voo</span><b id="pv"></b></div>
+  <button class="btn pri full">${v?'Salvar alterações':'Lançar voo'}</button>
+  ${v?'<button type="button" class="btn danger full" id="del">Excluir voo</button>':''}
+ </form>`);
+ const fm=$('#fV'),E=n=>fm.elements[n];
+ const rate=()=>{const t=fm.querySelector('[name=tipo]:checked')?.value,f=fm.querySelector('[name=funcao]:checked')?.value;return v&&v.tipo===t&&v.funcao===f?+v.valor_ha:rateFor(f,t)};
+ const u=()=>{$('#pv').textContent=brl(pn(E('ha').value)*rate());if(E('cliente_id'))$('#v_nome').hidden=E('cliente_id').value!=='__outro'};
+ fm.oninput=u;fm.onchange=u;u();
+ fm.onsubmit=async e=>{e.preventDefault();
+  const ha=pn(E('ha').value);if(ha<=0){toast('Informe os hectares');return}
+  let cli=E('cliente_id')?.value||'',nome=E('cliente_nome').value.trim();
+  if(cli&&cli!=='__outro')nome=clientes.find(c=>c.id===cli)?.nome||'';else cli='';
+  if(!nome){toast('Escolha ou digite o cliente');return}
+  const o={data:E('data').value,cliente_id:cli||null,cliente_nome:nome,ha,tipo:fm.querySelector('[name=tipo]:checked').value,funcao:fm.querySelector('[name=funcao]:checked').value,parceiro:E('parceiro').value.trim(),obs:E('obs').value.trim(),valor_ha:rate()};
+  const b=fm.querySelector('.btn.pri');b.disabled=true;
+  const {error}=v?await sb.from('voos').update(o).eq('id',v.id):await sb.from('voos').insert(o);
+  b.disabled=false;if(error){toast('Não foi possível salvar. Verifique a internet.');return}
+  close();toast(v?'Voo atualizado':'Voo lançado');load()};
+ const del=$('#del');if(del)del.onclick=async()=>{if(!del.dataset.ok){del.dataset.ok=1;del.textContent='Toque de novo para excluir';return}
+  const {error}=await sb.from('voos').delete().eq('id',v.id);if(error){toast('Não foi possível excluir');return}close();toast('Voo excluído');load()};
+}
+
+/* ---------- planilha ---------- */
+let xP=null;const loadX=()=>xP||(xP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';s.onload=()=>ok(window.XLSX);s.onerror=()=>{xP=null;no()};document.head.appendChild(s)}));
+async function exportar(){
+ try{const X=await loadX();const L=voos.filter(v=>safraDe(v.data)===safra).slice().sort((a,b)=>a.data.localeCompare(b.data));
+  const dt=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+  const ws=X.utils.aoa_to_sheet([['Data','Cliente','Tipo','Hectares','Função','Com quem','R$/ha','Comissão','Obs.'],...L.map(v=>[dt(v.data),v.cliente_nome,TIPOS[v.tipo]?.n||v.tipo,+v.ha,v.funcao==='ajudante'?'Ajudante':'Piloto',v.parceiro,+v.valor_ha,val(v),v.obs])],{cellDates:true,dateNF:'dd/mm/yyyy'});
+  ws['!cols']=[{wch:12},{wch:28},{wch:20},{wch:10},{wch:10},{wch:16},{wch:9},{wch:12},{wch:24}];
+  const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Voos');
+  X.writeFile(wb,'Flight Control '+(perfil.nome||'piloto')+' safra '+safra.replace('/','-')+'.xlsx');
+ }catch(e){toast('Não foi possível gerar a planilha')}
+}
+
+/* ---------- eventos ---------- */
+document.addEventListener('click',async e=>{
+ if(e.target.closest('[data-close]')||e.target.id==='ov'){close();return}
+ const g=e.target.closest('[data-go],[data-v]');if(g&&!g.dataset.act){view=g.dataset.go||g.dataset.v;render();return}
+ const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+ if(a==='novo')vooForm(null);
+ if(a==='edit')vooForm(voos.find(v=>v.id===b.dataset.id));
+ if(a==='export')exportar();
+ if(a==='sair'){await sb.auth.signOut();location.reload()}
+});
+document.addEventListener('change',e=>{if(e.target.id==='safraSel'){safra=e.target.value;render()}if(e.target.id==='mesSel'){mesF=e.target.value;render()}});
+document.addEventListener('submit',async e=>{if(e.target.id!=='fSenha')return;e.preventDefault();const a=e.target.elements.s1.value,b=e.target.elements.s2.value;
+ if(a.length<8){toast('A senha precisa ter pelo menos 8 caracteres');return}if(a!==b){toast('As duas senhas não são iguais');return}
+ const {error}=await sb.auth.updateUser({password:a});if(error){toast('Não foi possível trocar a senha');return}e.target.reset();toast('Senha trocada')});
+document.addEventListener('submit',async e=>{if(e.target.id!=='fAj')return;e.preventDefault();const fm=e.target,E=n=>fm.elements[n].value;
+ const o={nome:E('nome').trim(),meta_ha:pn(E('meta_ha')),com_piloto_liq:pn(E('com_piloto_liq')),com_piloto_sol:pn(E('com_piloto_sol')),com_ajudante_liq:pn(E('com_ajudante_liq')),com_ajudante_sol:pn(E('com_ajudante_sol'))};
+ const {error}=await sb.from('perfis').update(o).eq('user_id',me.id);if(error){toast('Não foi possível salvar');return}
+ Object.assign(perfil,o);$('#who').textContent=perfil.nome;toast('Ajustes salvos')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)close()});
+start();
+}
+</script>
+</body>
+</html>
