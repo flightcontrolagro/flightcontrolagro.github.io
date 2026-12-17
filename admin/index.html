@@ -80,6 +80,9 @@ button{cursor:pointer}
 #login form{text-align:left;margin-top:18px;display:grid;gap:12px}
 #login .fld input{width:100%;min-height:50px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 14px;font-size:17px}
 #login .err{color:var(--red);font-weight:600;min-height:1.5em;margin:0}
+.clogo{background:#fff;border-radius:12px;padding:8px 10px;display:flex;justify-content:center;align-items:center}
+.clogo img{max-width:100%;max-height:70px;object-fit:contain;display:block}
+@media(max-width:999px){.top .clogo{padding:4px 6px;border-radius:8px}.top .clogo img{max-height:34px;max-width:96px}}
 #note{display:none;background:var(--amb);color:#1b1400;padding:10px 14px;font-weight:600;text-align:center}
 </style>
 <section id="login" hidden>
@@ -87,6 +90,7 @@ button{cursor:pointer}
   <img src="../icon-180.png" alt="Flight Control">
   <h1>Flight Control</h1>
   <p style="color:var(--mut);margin:4px 0 0">Administração</p>
+  <div class="clogo" hidden style="margin:14px auto 0;max-width:220px"><img class="clogoImg" alt="Logo da empresa"></div>
   <form id="fLogin">
    <div class="fld"><label for="lu">Usuário</label><input id="lu" autocomplete="username" autocapitalize="none" autocorrect="off" required></div>
    <div class="fld"><label for="lp">Senha</label><input id="lp" type="password" autocomplete="current-password" required></div>
@@ -102,6 +106,7 @@ button{cursor:pointer}
    <img src="../icon-180.png" alt="" style="width:46px;height:46px;border-radius:12px;flex:none">
    <div><b>FLIGHT CONTROL</b><small>Administração</small></div>
   </div>
+  <div class="clogo" hidden><img class="clogoImg" alt="Logo da empresa"></div>
   <nav class="tabs" id="tabs" aria-label="Seções">
    <a href="#painel" data-v="painel"><svg viewBox="0 0 24 24"><path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-4H4zM14 4v4h6V4z"/></svg><span>Painel</span></a>
    <a href="#aplicacoes" data-v="aplicacoes"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8 8l2.2 2.2M16 8l-2.2 2.2M8 16l2.2-2.2M16 16l-2.2-2.2"/><rect x="10" y="10" width="4" height="4" rx="1"/></svg><span>Aplicações</span></a>
@@ -110,7 +115,7 @@ button{cursor:pointer}
    <a href="#financeiro" data-v="financeiro"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></svg><span>A receber</span></a>
    <a href="#combustivel" data-v="combustivel"><svg viewBox="0 0 24 24"><path d="M5 20V5a1.5 1.5 0 011.5-1.5h6A1.5 1.5 0 0114 5v15M3.5 20h12M5 10h9M14 8l3 2.5V17a1.5 1.5 0 003 0V9l-3-3"/></svg><span>Combustível</span></a>
   </nav>
-  <div class="mes"><label for="mesSel" style="font-size:14px;opacity:.8">Mês</label><select id="mesSel"><option value="todos">Todo o período</option></select><button class="out" id="senha" type="button">Trocar senha</button><button class="out" id="sair" type="button">Sair</button></div>
+  <div class="mes"><label for="mesSel" style="font-size:14px;opacity:.8">Mês</label><select id="mesSel"><option value="todos">Todo o período</option></select><button class="out" id="config" type="button">Configurações</button><button class="out" id="sair" type="button">Sair</button></div>
  </div>
 </header>
 <div id="note"></div>
@@ -133,6 +138,7 @@ main{padding-block:22px 40px}
 .mini .kpi span{color:var(--mut);opacity:1}
 .mini .kpi b{font-size:clamp(22px,2.6vw,30px)}
 @media(max-width:760px){.kpis,.mini{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.mes{width:100%}.mes label{display:none}.mes select{flex:1}}
 @media(max-width:600px){.kpi b{font-size:23px!important;letter-spacing:-.01em}.hero{padding:16px}.kpi{padding:10px 12px}}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
 @media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
@@ -651,6 +657,24 @@ const route=()=>{const h=location.hash.slice(1);const ok=['painel','aplicacoes',
 window.addEventListener('hashchange',route);
 
 /* ---------- dados (Supabase) ---------- */
+let logoV=Math.floor(Date.now()/60000);
+const logoUrl=()=>CFG.url+'/storage/v1/object/public/marca/logo.png?v='+logoV;
+function showLogo(){document.querySelectorAll('.clogoImg').forEach(i=>{i.onload=()=>i.parentElement.hidden=false;i.onerror=()=>i.parentElement.hidden=true;i.src=logoUrl()})}
+function configSheet(){openDetail=null;
+ sheet('Configurações',`<div class="box"><h3>Logo da empresa</h3><p style="color:var(--mut);margin:0 0 12px">Aparece no login, no menu e no app dos pilotos. Use PNG com fundo transparente, de até 5 MB.</p>
+ <div class="clogo" hidden style="max-width:260px;margin-bottom:12px"><img class="clogoImg" alt="Logo atual"></div>
+ <div class="fld"><label for="cfFile">Escolher imagem</label><input id="cfFile" type="file" accept="image/png,image/jpeg,image/webp"></div>
+ <div class="tools" style="margin-top:12px"><button class="btn pri" id="cfUp" type="button">Enviar logo</button><button class="btn danger" id="cfRm" type="button">Remover logo</button></div></div>
+ <div class="box"><h3>Minha senha</h3><button class="btn" id="cfSenha" type="button">Trocar senha</button></div>`);
+ showLogo();
+ $('#cfUp').onclick=async()=>{const f=$('#cfFile').files[0];if(!f){toast('Escolha uma imagem');return}if(f.size>5242880){toast('Imagem maior que 5 MB');return}
+  const b=$('#cfUp');b.disabled=true;const {error}=await sb.storage.from('marca').upload('logo.png',f,{upsert:true,contentType:f.type||'image/png',cacheControl:'60'});b.disabled=false;
+  if(error){toast('Não foi possível enviar o logo');return}logoV=Date.now();showLogo();toast('Logo atualizado')};
+ const rm=$('#cfRm');rm.onclick=async()=>{if(!rm.dataset.ok){rm.dataset.ok=1;rm.textContent='Toque de novo para remover';return}
+  const {error}=await sb.storage.from('marca').remove(['logo.png']);if(error){toast('Não foi possível remover');return}logoV=Date.now();showLogo();toast('Logo removido');rm.textContent='Remover logo';delete rm.dataset.ok};
+ $('#cfSenha').onclick=senhaForm;
+}
+
 const snake=k=>k.replace(/[A-Z]/g,c=>'_'+c.toLowerCase());
 const camel=k=>k.replace(/_([a-z])/g,(_,c)=>c.toUpperCase());
 const toRow=o=>{const r={};for(const [k,v] of Object.entries(o)){if(k==='criado'||k==='createdAt'||k[0]==='_')continue;r[snake(k)]=(k.endsWith('Id')&&v==='')?null:v}return r};
@@ -667,7 +691,7 @@ const mkDb=()=>({collection:n=>({
 async function reload(){
  if(!sb)return;
  const rs=await Promise.all(COLS.map(c=>sb.from(TAB[c]).select('*').order('created_at')));
- const bad=rs.find(r=>r.error);if(bad){note('Não foi possível carregar os dados. Verifique a internet.');return}
+ const bi=rs.findIndex(r=>r.error);if(bi>=0){const er=rs[bi].error;console.error(COLS[bi],er);note('Não foi possível carregar os dados ('+COLS[bi]+': '+(er.code||'')+' '+(er.message||'')+').');return}
  note('');COLS.forEach((c,i)=>D[c]=rs[i].data.map(fromRow));render();
 }
 async function openPdf(path){
@@ -681,13 +705,14 @@ $('#fLogin').onsubmit=async e=>{e.preventDefault();let u=$('#lu').value.trim().t
  const b=e.target.querySelector('button');b.disabled=true;const {error}=await sb.auth.signInWithPassword({email:u,password:$('#lp').value});b.disabled=false;
  if(error){$('#lerr').textContent='Usuário ou senha incorretos.';return}boot()};
 const sair=async()=>{await sb.auth.signOut();location.reload()};
-$('#lout').onclick=sair;$('#sair').onclick=sair;
-$('#senha').onclick=()=>form({title:'Trocar minha senha',fields:[{k:'s1',l:'Nova senha',t:'password',req:1,full:1,help:'Pelo menos 8 caracteres'},{k:'s2',l:'Repita a nova senha',t:'password',req:1,full:1}],
+$('#lout').onclick=sair;$('#sair').onclick=sair;$('#config').onclick=()=>configSheet();
+const senhaForm=()=>form({title:'Trocar minha senha',fields:[{k:'s1',l:'Nova senha',t:'password',req:1,full:1,help:'Pelo menos 8 caracteres'},{k:'s2',l:'Repita a nova senha',t:'password',req:1,full:1}],
  onSave:async v=>{if(v.s1.length<8){toast('A senha precisa ter pelo menos 8 caracteres');return false}if(v.s1!==v.s2){toast('As duas senhas não são iguais');return false}
   const {error}=await sb.auth.updateUser({password:v.s1});if(error){toast('Não foi possível trocar a senha');return false}toast('Senha trocada');return true}});
 async function boot(){
  if(!window.supabase||!CFG.url||String(CFG.url).startsWith('COLE')){document.body.innerHTML='<p style="padding:30px;font:18px system-ui">O app ainda não foi configurado. Preencha o arquivo config.js com os dados do Supabase.</p>';return}
  sb=sb||supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true}});
+ showLogo();
  const {data:{session}}=await sb.auth.getSession();
  if(!session){showLogin();return}
  const {data:isA,error}=await sb.rpc('is_admin');
