@@ -735,7 +735,8 @@ function configSheet(){openDetail=null;
  <div class="clogo" hidden style="max-width:260px;margin-bottom:12px"><img class="clogoImg" alt="Logo atual"></div>
  <div class="fld"><label for="cfFile">Escolher imagem</label><input id="cfFile" type="file" accept="image/png,image/jpeg,image/webp"></div>
  <div class="tools" style="margin-top:12px"><button class="btn pri" id="cfUp" type="button">Enviar logo</button><button class="btn danger" id="cfRm" type="button">Remover logo</button></div></div>
- <div class="box"><h3>Minha senha</h3><button class="btn" id="cfSenha" type="button">Trocar senha</button></div>`);
+ <div class="box"><h3>Minha senha</h3><button class="btn" id="cfSenha" type="button">Trocar senha</button></div>
+ <div class="box"><h3>Ajuda</h3><div class="tools"><a class="btn" href="../manual/admin.html" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Manual do administrativo</a><a class="btn" href="../manual/piloto.html" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Manual do piloto</a></div></div>`);
  showLogo();
  $('#cfUp').onclick=async()=>{const f=$('#cfFile').files[0];if(!f){toast('Escolha uma imagem');return}if(f.size>5242880){toast('Imagem maior que 5 MB');return}
   const b=$('#cfUp');b.disabled=true;const {error}=await sb.storage.from('marca').upload('logo.png',f,{upsert:true,contentType:f.type||'image/png',cacheControl:'60'});b.disabled=false;
