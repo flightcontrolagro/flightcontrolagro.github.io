@@ -114,6 +114,7 @@ button{cursor:pointer}
    <a href="#equipe" data-v="equipe"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.5 16.5c.6-1.6 1.9-2.4 3.5-2.4s2.9.8 3.5 2.4M14.5 10h4M14.5 13.5h3"/></svg><span>Equipe</span></a>
    <a href="#financeiro" data-v="financeiro"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></svg><span>A receber</span></a>
    <a href="#combustivel" data-v="combustivel"><svg viewBox="0 0 24 24"><path d="M5 20V5a1.5 1.5 0 011.5-1.5h6A1.5 1.5 0 0114 5v15M3.5 20h12M5 10h9M14 8l3 2.5V17a1.5 1.5 0 003 0V9l-3-3"/></svg><span>Combustível</span></a>
+   <a href="#conferencia" data-v="conferencia"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 12.5l2.8 2.8L16.5 9"/></svg><span>Conferir</span></a>
   </nav>
   <div class="mes"><label for="mesSel" style="font-size:14px;opacity:.8">Mês</label><select id="mesSel"><option value="todos">Todo o período</option></select><button class="out" id="config" type="button">Configurações</button><button class="out" id="sair" type="button">Sair</button></div>
  </div>
@@ -249,7 +250,8 @@ const TIPOS={herbicida:{n:'Herbicida',c:'liq'},fungicida:{n:'Fungicida',c:'liq'}
 const CAT={liq:'Líquida',sol:'Sólida'};
 const ST={pago:'Pago',parcial:'Parcial',pendente:'Pendente',semvalor:'Sem valor'};
 const COLS=['clientes','equipe','aplicacoes','pagamentos','repasses','combustivel'];
-const D={};COLS.forEach(c=>D[c]=[]);
+const EXTRA=['voos','perfis','conferencias'];
+const D={};[...COLS,...EXTRA].forEach(c=>D[c]=[]);
 let db=null,assets=null,dl=null,view='painel',mes=today().slice(0,7),q='',ftipo='',C=null,loaded=0;
 
 const CFG=window.FC_CONFIG||{};
@@ -313,7 +315,7 @@ function render(){
  if(mes==='todos')sel.value='todos';
  document.querySelectorAll('#tabs a').forEach(a=>{if(a.dataset.v===view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  const v=$('#view');
- v.innerHTML=({painel:vPainel,aplicacoes:vApps,clientes:vClientes,equipe:vEquipe,financeiro:vFin,combustivel:vComb}[view]||vPainel)();
+ v.innerHTML=({painel:vPainel,aplicacoes:vApps,clientes:vClientes,equipe:vEquipe,financeiro:vFin,combustivel:vComb,conferencia:vConf}[view]||vPainel)();
  $('#placas').innerHTML=[...new Set(D.combustivel.map(f=>f.placa).filter(Boolean))].map(p=>`<option value="${esc(p)}">`).join('');
  $('#postos').innerHTML=[...new Set(D.combustivel.map(f=>f.posto).filter(Boolean))].map(p=>`<option value="${esc(p)}">`).join('');
  if(openDetail)openDetail();
@@ -403,6 +405,71 @@ function vFin(){
  <div class="sec"><h3>Aplicações em aberto</h3></div><div class="list">${ab.slice().reverse().map(a=>appItem(a)).join('')||'<p class="empty">Tudo recebido.</p>'}</div>`;
 }
 const pagItem=p=>`<button class="item" data-act="editPag" data-id="${esc(p.id)}"><span class="t">${esc(nameOf(p.clienteId))}</span><span class="v" style="color:var(--ok)">${brl(p.valor)}</span><span class="s">${fdate(p.data)}${p.forma?' · '+esc(p.forma):''}${p.aplicacaoId?' · quitação de aplicação':''}${p.obs?' · '+esc(p.obs):''}</span></button>`;
+
+/* ---------- conferência ---------- */
+const MARG_HA=1,MARG_DIAS=1;
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const dias=(a,b)=>Math.abs(Math.round((Date.parse(a)-Date.parse(b))/864e5));
+const CST={confere:['Confere','pago'],divergente:['Divergente','parcial'],so_fin:['Só no financeiro','pendente'],so_piloto:['Só no piloto','pendente'],justificado:['Conferido com justificativa','semvalor']};
+const pessoaUser=uid=>D.equipe.find(m=>m.userId===uid)?.nome||D.perfis.find(p=>p.userId===uid)?.nome||'Usuário sem cadastro';
+function conferir(){
+ const uidOf={};D.equipe.forEach(m=>{if(m.userId)uidOf[m.id]=m.userId});
+ const exp=[];
+ C.apps.forEach(a=>[['piloto',a.pilotoId,a._cP],['ajudante',a.ajudanteId,a._cA]].forEach(([f,mid,com])=>{if(mid)exp.push({a,f,mid,uid:uidOf[mid]||null,com})}));
+ const used=new Set();
+ const cliOk=(e,v)=>(v.clienteId&&v.clienteId===e.a.clienteId)||norm(v.clienteNome)===norm(nameOf(e.a.clienteId));
+ const cand=(e,strict)=>D.voos.filter(v=>!used.has(v.id)&&v.userId===e.uid&&v.funcao===e.f&&cliOk(e,v)&&dias(v.data,e.a.data)<=MARG_DIAS&&(!strict||Math.abs((+v.ha||0)-(+e.a.ha||0))<=MARG_HA))
+  .sort((x,y)=>Math.abs(x.ha-e.a.ha)-Math.abs(y.ha-e.a.ha)||dias(x.data,e.a.data)-dias(y.data,e.a.data))[0];
+ exp.forEach(e=>{if(!e.uid)return;const v=cand(e,true);if(v){used.add(v.id);e.v=v}});
+ exp.forEach(e=>{if(!e.uid||e.v)return;const v=cand(e,false);if(v){used.add(v.id);e.v=v}});
+ const just={};D.conferencias.forEach(c=>just[c.chave]=c);
+ const rows=exp.map(e=>{const r={a:e.a,v:e.v||null,f:e.f,pessoa:memName(e.mid),comFin:e.com,data:e.a.data,motivos:[]};
+  if(!e.uid)r.motivos.push('pessoa sem usuário ligado em Equipe');
+  if(r.v){r.comPil=r2((+r.v.ha||0)*(+r.v.valorHa||0));const dh=(+r.v.ha||0)-(+e.a.ha||0);
+   if(Math.abs(dh)>MARG_HA)r.motivos.push('diferença de '+num(Math.abs(dh))+' ha');
+   if(r.v.tipo!==e.a.tipo)r.motivos.push('tipo diferente');
+   const rf=+(e.f==='ajudante'?e.a.comAjudante:e.a.comPiloto)||0,rp=+r.v.valorHa||0;
+   if(Math.abs(rf-rp)>0.005)r.motivos.push('comissão por ha diferente ('+brl(rf)+' no financeiro, '+brl(rp)+' no piloto)');
+   r.st=r.motivos.length?'divergente':'confere'}else r.st='so_fin';
+  r.chave=e.a.id+':'+e.f+':'+(r.v?r.v.id:'-');return r});
+ D.voos.filter(v=>!used.has(v.id)).forEach(v=>rows.push({a:null,v,f:v.funcao,pessoa:pessoaUser(v.userId),comPil:r2((+v.ha||0)*(+v.valorHa||0)),data:v.data,motivos:[],st:'so_piloto',chave:'-:'+v.id}));
+ rows.forEach(r=>{r.j=just[r.chave]||null;if(r.j&&r.st!=='confere')r.st='justificado'});
+ return rows.sort((x,y)=>(y.data||'').localeCompare(x.data||''));
+}
+let cfFiltro='pend';
+function vConf(){
+ const all=conferir().filter(r=>inM(r.data)),cnt={};all.forEach(r=>cnt[r.st]=(cnt[r.st]||0)+1);
+ const L=cfFiltro==='pend'?all.filter(r=>['divergente','so_fin','so_piloto'].includes(r.st)):cfFiltro==='todos'?all:all.filter(r=>r.st===cfFiltro);
+ const semUser=D.equipe.filter(m=>!m.userId&&m.ativo!==false);
+ const side=(t,d,cli,ha,tp,com)=>`<div><span style="color:var(--mut);font-size:13px;font-weight:600">${t}</span><br>${fdate(d)} · ${esc(cli)} · <b>${num(ha)} ha</b> · ${esc(TIPOS[tp]?.n||tp||'')}<br><span style="color:var(--mut)">Comissão ${brl(com)}</span></div>`;
+ const chips=[['pend','Pendentes'],['todos','Todos'],['confere','Conferem'],['justificado','Justificados']];
+ return `<div class="vh"><div><h1>Conferência</h1><p>${esc(perLabel())} · Financeiro x voos dos pilotos · margem de ${MARG_HA} ha e ${MARG_DIAS} dia</p></div></div>
+ ${semUser.length?`<p class="box" style="border-color:var(--amb)">Ligue ${semUser.map(m=>esc(m.nome)).join(', ')} ao usuário do app em <b>Equipe</b>, editando o cadastro. Sem isso, as aplicações dessas pessoas aparecem como "Só no financeiro".</p>`:''}
+ <div class="mini"><div class="kpi"><span>Conferem</span><b style="color:var(--ok)">${cnt.confere||0}</b></div><div class="kpi"><span>Divergentes</span><b style="color:var(--amb)">${cnt.divergente||0}</b></div><div class="kpi"><span>Só de um lado</span><b style="color:var(--red)">${(cnt.so_fin||0)+(cnt.so_piloto||0)}</b></div><div class="kpi"><span>Justificados</span><b>${cnt.justificado||0}</b></div></div>
+ <div class="tools">${chips.map(([k,l])=>`<button class="btn sm${cfFiltro===k?' pri':''}" data-act="cfF" data-k="${k}">${l}</button>`).join('')}</div>
+ <div class="list">${L.map(r=>`<div class="item" style="cursor:default;grid-template-columns:minmax(0,1fr)">
+  <span class="t" style="white-space:normal">${esc(r.pessoa)} · ${r.f==='ajudante'?'ajudante':'piloto'} <span class="chip ${CST[r.st][1]}">${CST[r.st][0]}</span></span>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 18px;font-size:15px;margin-top:4px">
+   ${r.a?side('Financeiro',r.a.data,nameOf(r.a.clienteId),r.a.ha,r.a.tipo,r.comFin):'<div><span style="color:var(--mut);font-size:13px;font-weight:600">Financeiro</span><br><span style="color:var(--red)">Nenhum lançamento</span></div>'}
+   ${r.v?side('Piloto',r.v.data,r.v.clienteNome,r.v.ha,r.v.tipo,r.comPil):'<div><span style="color:var(--mut);font-size:13px;font-weight:600">Piloto</span><br><span style="color:var(--red)">Nenhum voo lançado</span></div>'}
+  </div>
+  ${r.motivos.length?`<span style="color:var(--amb);font-weight:600;font-size:14px">${esc(r.motivos.join(' · '))}</span>`:''}
+  ${r.j?`<span style="font-size:14px"><b>Justificativa:</b> ${esc(r.j.justificativa)}</span>`:''}
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">${r.a?`<button class="btn sm ghost" data-act="editApp" data-id="${esc(r.a.id)}">Abrir aplicação</button>`:`<button class="btn sm ghost" data-act="appDeVoo" data-id="${esc(r.v.id)}">Lançar no financeiro</button>`}
+  ${r.st==='confere'?'':r.j?`<button class="btn sm danger" data-act="cfDes" data-id="${esc(r.j.id)}">Remover justificativa</button>`:`<button class="btn sm" data-act="cfJus" data-k="${esc(r.chave)}">Conferido com justificativa</button>`}</div>
+ </div>`).join('')||`<p class="empty">${cfFiltro==='pend'?'Nada pendente neste período. Tudo conferido.':'Nada neste filtro.'}</p>`}</div>`;
+}
+function justForm(chave){
+ form({title:'Conferido com justificativa',fields:[{k:'justificativa',l:'Motivo da diferença',t:'textarea',req:1,full:1,help:'Ex.: reaplicação de 2 ha, não cobrada do cliente.'}],
+  onSave:v=>write(()=>col('conferencias').add({chave,justificativa:v.justificativa.trim(),mes:mes==='todos'?'':mes}),'Marcado como conferido')});
+}
+function appDeVoo(id){const v=D.voos.find(x=>x.id===id);if(!v)return;
+ const m=D.equipe.find(x=>x.userId===v.userId);
+ appForm(null,v.clienteId||null,null);const fm=$('#sh-b form');if(!fm)return;
+ fm.elements.data.value=v.data;fm.elements.ha.value=showN(v.ha);const t=fm.querySelector(`[name=tipo][value="${v.tipo}"]`);if(t)t.checked=true;
+ if(m){if(v.funcao==='ajudante')fm.elements.ajudanteId.value=m.id;else fm.elements.pilotoId.value=m.id}
+ fm.dispatchEvent(new Event('input',{bubbles:true}));
+}
 function vComb(){
  const L=D.combustivel.filter(f=>inM(f.data)).sort((a,b)=>(b.data||'').localeCompare(a.data||''));
  const o=agg(inM),ger=L.filter(f=>f.destino==='gerador').reduce((s,f)=>s+fuelTot(f),0);
@@ -481,9 +548,10 @@ function memForm(m,back){
   {k:'tel',l:'Telefone',t:'tel'},{k:'pix',l:'Chave PIX',help:'Para os repasses de comissão'},
   {k:'comLiq',l:'Ganha por ha (aplicação líquida) R$',t:'num',req:1,help:'Herbicida, fungicida, inseticida, fertilização líquida'},
   {k:'comSol',l:'Ganha por ha (aplicação sólida) R$',t:'num',req:1,help:'Fertilização sólida e semeadura'},
-  {k:'ativo',l:'Situação',t:'seg',o:[['sim','Ativo'],['nao','Inativo']],full:1}],
-  data:{...(m||{funcao:'piloto'}),ativo:m?.ativo===false?'nao':'sim'},
-  onSave:v=>{const o={nome:v.nome.trim(),funcao:v.funcao||'piloto',tel:fmtTel(v.tel),pix:v.pix.trim(),comLiq:pn(v.comLiq),comSol:pn(v.comSol),ativo:v.ativo!=='nao',criado:m?.criado||Date.now()};
+  {k:'ativo',l:'Situação',t:'seg',o:[['sim','Ativo'],['nao','Inativo']],full:1},
+  {k:'userId',l:'Usuário no app do piloto',t:'select',full:1,o:[['','Não ligado'],...D.perfis.map(p=>[p.userId,p.nome||'Sem nome'])],help:'Liga esta pessoa aos voos que ela lança no app. Usado na conferência.'}],
+  data:{...(m||{funcao:'piloto'}),ativo:m?.ativo===false?'nao':'sim',userId:m?.userId||''},
+  onSave:v=>{const o={nome:v.nome.trim(),funcao:v.funcao||'piloto',tel:fmtTel(v.tel),pix:v.pix.trim(),comLiq:pn(v.comLiq),comSol:pn(v.comSol),ativo:v.ativo!=='nao',userId:v.userId||'',criado:m?.criado||Date.now()};
    return write(()=>m?col('equipe').doc(m.id).set(o):col('equipe').add(o),m?'Dados salvos. Novos lançamentos usam o novo valor.':'Membro cadastrado')},
   onDel:m?async()=>{if(C.mem[m.id].apps.length||C.mem[m.id].reps.length){toast('Tem lançamentos vinculados. Marque como inativo.');return false}return write(()=>col('equipe').doc(m.id).delete(),'Excluído')}:null});
 }
@@ -491,7 +559,7 @@ function memDetail(id){
  const show=()=>{const m=byId(D.equipe,id);if(!m){closeSheet();return}
   const k=C.mem[id],s=k.com-k.rep;
   sheet(m.nome,`<div class="mini" style="margin-bottom:14px"><div class="kpi"><span>Hectares voados</span><b>${num(k.ha)} ha</b></div><div class="kpi"><span>Comissão total</span><b>${brl(k.com)}</b></div><div class="kpi"><span>Já repassado</span><b>${brl(k.rep)}</b></div><div class="kpi"><span>A receber</span><b style="color:var(--red)">${brl(s)}</b></div></div>
-  <div class="dl"><div><span>Função</span><b>${m.funcao==='piloto'?'Piloto':'Ajudante'}</b></div><div><span>Telefone</span><b>${esc(m.tel||'—')}</b></div><div><span>Líquida</span><b>${brl(m.comLiq)}/ha</b></div><div><span>Sólida</span><b>${brl(m.comSol)}/ha</b></div><div><span>Chave PIX</span><b>${esc(m.pix||'—')}</b></div><div><span>${esc(mes==='todos'?'Período':mfull(mes))}</span><b>${num(k.haM)} ha · ${brl(k.comM)}</b></div></div>
+  <div class="dl"><div><span>Função</span><b>${m.funcao==='piloto'?'Piloto':'Ajudante'}</b></div><div><span>Telefone</span><b>${esc(m.tel||'—')}</b></div><div><span>Líquida</span><b>${brl(m.comLiq)}/ha</b></div><div><span>Sólida</span><b>${brl(m.comSol)}/ha</b></div><div><span>Chave PIX</span><b>${esc(m.pix||'—')}</b></div><div><span>Usuário no app</span><b>${esc(D.perfis.find(p=>p.userId===m.userId)?.nome||'Não ligado')}</b></div><div><span>${esc(mes==='todos'?'Período':mfull(mes))}</span><b>${num(k.haM)} ha · ${brl(k.comM)}</b></div></div>
   <div class="tools"><button class="btn pri" data-act="newRep" data-mem="${esc(id)}">Registrar repasse</button><button class="btn ghost" data-act="editMem" data-id="${esc(id)}">Editar dados e valores</button></div>
   <div class="sec"><h3>Voos</h3></div><div class="scroll"><table><thead><tr><th>Data</th><th>Cliente</th><th>Tipo</th><th class="n">Ha</th><th class="n">Comissão</th></tr></thead><tbody>${k.apps.slice().reverse().map(a=>`<tr><td>${fdate(a.data)}</td><td>${esc(nameOf(a.clienteId))}</td><td>${esc(TIPOS[a.tipo]?.n||'')}</td><td class="n">${num(a.ha)}</td><td class="n">${brl(a.pilotoId===id?a._cP:a._cA)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">Nenhum voo lançado.</td></tr>'}</tbody></table></div>
   <div class="sec"><h3>Repasses</h3></div><div class="list">${k.reps.slice().sort((a,b)=>(b.data||'').localeCompare(a.data||'')).map(r=>`<button class="item" data-act="editRep" data-id="${esc(r.id)}"><span class="t">${fdate(r.data)}</span><span class="v">${brl(r.valor)}</span><span class="s">${esc(r.obs||'Repasse de comissão')}</span></button>`).join('')||'<p class="empty">Nenhum repasse registrado.</p>'}</div>`);
@@ -629,6 +697,7 @@ async function exportar(btn){
   add('Equipe',['Nome','Função','Telefone','PIX','R$/ha líquida','R$/ha sólida','Ha no período','Comissão no período','Ha total','Comissão total','Repassado total','A receber'],D.equipe.slice().sort((a,b)=>a.nome.localeCompare(b.nome)).map(m=>{const k=C.mem[m.id];return[m.nome,m.funcao==='piloto'?'Piloto':'Ajudante',m.tel||'',m.pix||'',+m.comLiq||0,+m.comSol||0,k.haM,k.comM,k.ha,k.com,k.rep,r2(k.com-k.rep)]}),{4:M,5:M,6:H,7:M,8:H,9:M,10:M,11:M});
   add('Repasses equipe',['Data','Nome','Função','Valor','Obs.'],D.repasses.filter(r=>inM(r.data)).sort((a,b)=>(a.data||'').localeCompare(b.data||'')).map(r=>{const m=byId(D.equipe,r.membroId)||{};return[dt(r.data),m.nome||'Removido',m.funcao==='piloto'?'Piloto':'Ajudante',+r.valor||0,r.obs||'']}),{3:M});
   add('Combustível',['Data','Posto','Destino','Placa','Combustível','Litros','R$/litro','Total','Obs.'],D.combustivel.filter(f=>inM(f.data)).sort((a,b)=>(a.data||'').localeCompare(b.data||'')).map(f=>[dt(f.data),f.posto||'',f.destino==='gerador'?'Gerador de energia':'Veículo',f.placa||'',f.combustivel==='gasolina'?'Gasolina':'Diesel',+f.litros||0,+f.precoLitro||0,fuelTot(f),f.obs||'']),{5:L,6:'R$ #,##0.000',7:M});
+  add('Conferência',['Status','Pessoa','Função','Data financeiro','Cliente financeiro','Ha financeiro','Comissão financeiro','Data piloto','Cliente piloto','Ha piloto','Comissão piloto','Motivos','Justificativa'],conferir().filter(r=>inM(r.data)).reverse().map(r=>[CST[r.st][0],r.pessoa,r.f==='ajudante'?'Ajudante':'Piloto',r.a?dt(r.a.data):'',r.a?nameOf(r.a.clienteId):'',r.a?+r.a.ha:'',r.a?r.comFin:'',r.v?dt(r.v.data):'',r.v?r.v.clienteNome:'',r.v?+r.v.ha:'',r.v?r.comPil:'',r.motivos.join('; '),r.j?r.j.justificativa:'']),{5:H,6:M,9:H,10:M});
   const out=X.write(wb,{bookType:'xlsx',type:'array'});
   const nm='Flight Control '+(mes==='todos'?'completo':MESF[+mes.slice(5)-1]+' '+mes.slice(0,4))+'.xlsx';
   await dl.save({filename:nm,data:new Blob([out])});toast('Planilha pronta');
@@ -647,13 +716,13 @@ document.addEventListener('click',e=>{
   newMem:()=>memForm(null),mem:()=>memDetail(id),editMem:()=>memForm(byId(D.equipe,id),()=>memDetail(id)),
   newRep:()=>repForm(null,b.dataset.mem,back),editRep:()=>{const r=byId(D.repasses,id);repForm(r,null,()=>memDetail(r.membroId))},
   newPag:()=>pagForm(null,b.dataset.cli,back),editPag:()=>pagForm(byId(D.pagamentos,id),null,inSheet?()=>cliDetail(byId(D.pagamentos,id)?.clienteId):null),
-  quitar:()=>quitar(id),pdf:()=>openPdf(b.dataset.path),newFuel:()=>fuelForm(null),editFuel:()=>fuelForm(byId(D.combustivel,id)),export:()=>exportar(b)}[act]||(()=>{}))();
+  quitar:()=>quitar(id),cfF:()=>{cfFiltro=b.dataset.k;render()},cfJus:()=>justForm(b.dataset.k),cfDes:()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Toque de novo';return}write(()=>col('conferencias').doc(id).delete(),'Justificativa removida')},appDeVoo:()=>appDeVoo(id),pdf:()=>openPdf(b.dataset.path),newFuel:()=>fuelForm(null),editFuel:()=>fuelForm(byId(D.combustivel,id)),export:()=>exportar(b)}[act]||(()=>{}))();
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)closeSheet()});
 document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;const pos=e.target.selectionStart;rerenderKeep('q',pos)}});
 document.addEventListener('change',e=>{if(e.target.id==='ft'){ftipo=e.target.value;render()}if(e.target.id==='mesSel'){mes=e.target.value;render()}});
 function rerenderKeep(id,pos){render();const el=document.getElementById(id);if(el){el.focus();try{el.setSelectionRange(pos,pos)}catch(_){}}}
-const route=()=>{const h=location.hash.slice(1);const ok=['painel','aplicacoes','clientes','equipe','financeiro','combustivel'];const nv=ok.includes(h)?h:'painel';if(nv!==view){q='';ftipo=''}view=nv;if(C)render();window.scrollTo(0,0)};
+const route=()=>{const h=location.hash.slice(1);const ok=['painel','aplicacoes','clientes','equipe','financeiro','combustivel','conferencia'];const nv=ok.includes(h)?h:'painel';if(nv!==view){q='';ftipo=''}view=nv;if(C)render();window.scrollTo(0,0)};
 window.addEventListener('hashchange',route);
 
 /* ---------- dados (Supabase) ---------- */
@@ -680,7 +749,7 @@ const camel=k=>k.replace(/_([a-z])/g,(_,c)=>c.toUpperCase());
 const toRow=o=>{const r={};for(const [k,v] of Object.entries(o)){if(k==='criado'||k==='createdAt'||k[0]==='_')continue;r[snake(k)]=(k.endsWith('Id')&&v==='')?null:v}return r};
 const fromRow=r=>{const o={};for(const [k,v] of Object.entries(r))o[camel(k)]=v;return o};
 const chk=({error})=>{if(error)throw{code:error.code==='42501'?'invalid_argument':'unavailable',message:error.message}};
-const TAB={clientes:'clientes',equipe:'equipe',aplicacoes:'aplicacoes',pagamentos:'pagamentos',repasses:'repasses',combustivel:'combustivel'};
+const TAB={clientes:'clientes',equipe:'equipe',aplicacoes:'aplicacoes',pagamentos:'pagamentos',repasses:'repasses',combustivel:'combustivel',voos:'voos',perfis:'perfis',conferencias:'conferencias'};
 let sb=null;
 const mkDb=()=>({collection:n=>({
  doc:id=>{const rid=id||crypto.randomUUID();return{id:rid,
@@ -690,9 +759,9 @@ const mkDb=()=>({collection:n=>({
  add:async o=>{const rid=crypto.randomUUID();chk(await sb.from(TAB[n]).insert({...toRow(o),id:rid}));return{id:rid}}})});
 async function reload(){
  if(!sb)return;
- const rs=await Promise.all(COLS.map(c=>sb.from(TAB[c]).select('*').order('created_at')));
- const bi=rs.findIndex(r=>r.error);if(bi>=0){const er=rs[bi].error;console.error(COLS[bi],er);note('Não foi possível carregar os dados ('+COLS[bi]+': '+(er.code||'')+' '+(er.message||'')+').');return}
- note('');COLS.forEach((c,i)=>D[c]=rs[i].data.map(fromRow));render();
+ const ALL=[...COLS,...EXTRA];const rs=await Promise.all(ALL.map(c=>sb.from(TAB[c]).select('*').order('created_at')));
+ const bi=rs.findIndex(r=>r.error);if(bi>=0){const er=rs[bi].error;console.error(ALL[bi],er);note('Não foi possível carregar os dados ('+ALL[bi]+': '+(er.code||'')+' '+(er.message||'')+').');return}
+ note('');ALL.forEach((c,i)=>D[c]=rs[i].data.map(fromRow));render();
 }
 async function openPdf(path){
  const w=window.open('','_blank');
