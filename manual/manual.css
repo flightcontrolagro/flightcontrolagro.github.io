@@ -44,7 +44,7 @@ section.cap>p.lead{font-size:18px;color:var(--mut);margin:0 0 18px}
 .aten{background:#fbefd4;border-left:6px solid #c9901a}
 .box b.t{display:block;font-family:"Barlow Condensed",sans-serif;font-size:19px;margin-bottom:2px}
 .kbd{display:inline-block;background:var(--moss);color:#fff;border-radius:8px;padding:0 8px;font-weight:700;font-size:15px;white-space:nowrap}
-code,.url{font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:15px;word-break:break-all}
+code,.url{color:var(--moss);text-decoration:underline;font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:15px;word-break:break-all}
 table{width:100%;border-collapse:collapse;margin:8px 0 12px;font-size:15px}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 th{background:var(--bg);font-weight:700}
